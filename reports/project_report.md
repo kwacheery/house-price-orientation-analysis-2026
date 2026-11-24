@@ -1,7 +1,7 @@
-# 城市房价预测与朝向溢价分析——课程项目报告（草稿）
+# 城市房价预测与朝向溢价分析——课程项目报告
 
 > 《数据预处理》课程项目 · 房价市场方向 · 3 人组
-> 队员：姜金武（采集）、陈胜涛（Web 设计）、蒙品华（队长，设计项目框架与技术讲解）
+> 队员：姜金武（采集）、程胜涛（Web 设计）、蒙品华（队长，设计项目框架与技术讲解）
 > 状态：内容草稿，待排版为 10–15 页 PDF、补目录页码与图表编号后提交。
 
 ---
@@ -178,7 +178,7 @@
 | 成员 | 负责内容 | 代码路径 |
 |---|---|---|
 | 姜金武 | 三站采集（人工验证）、限速/日志/落盘、合规核验 | `crawler/` |
-| 陈胜涛 | Web 设计框架 | `web/frontend/` |
+| 程胜涛 | Web 设计框架 | `web/frontend/` |
 | 蒙品华（队长） | 设计项目框架，答辩技术讲解 | `pipeline/`、`models/`、`reports/` |
 
 补充交付物：`data/db/schema.sql`（数据库建表脚本）、`config/settings.example.yaml`（采集配置模板）、`reports/full_sample_metrics.json`、`reports/feature_correlation.csv`、`reports/district_price_gap.csv`。

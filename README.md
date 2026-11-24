@@ -114,7 +114,7 @@
 - **城市**：主分析广州，按天河、越秀、海珠、荔湾、白云、黄埔、番禺、花都、南沙、从化、增城 11 区拆分采集；链家/贝壳另取 34 个城市首页，用于跨城市稳健性检验。
 - **站点**：A 房天下广州（区县翻页，1274 条）；B 链家多城市首页（1032 条）；C 贝壳多城市首页（1020 条）。链家/贝壳翻页会触发登录或人机验证，因此只取城市首页。
 - **数据量**：已采集去重后 3326 条，三站均 ≥1000 条；全组目标 ≥3000 条已达成。
-- **分工**：**姜金武**负责三站采集并人工验证（AI 仅作"更聪明的脚本"辅助，不构成全自动绕过 robots）；**陈胜涛**提供 Web 设计框架；**蒙品华（队长）**负责设计项目框架，并在答辩时讲解技术细节。详见 `docs/PLAN.md` 第 14 节与 `reports/project_report.md`。
+- **分工**：**姜金武**负责三站采集并人工验证（AI 仅作"更聪明的脚本"辅助，不构成全自动绕过 robots）；**程胜涛**提供 Web 设计框架；**蒙品华（队长）**负责设计项目框架，并在答辩时讲解技术细节。详见 `docs/PLAN.md` 第 14 节与 `reports/project_report.md`。
 
 ## 目录结构
 
@@ -188,10 +188,10 @@ python scripts/run_pipeline.py --day 2026-11-10
 - 本机 Git 未加入 PATH，可用绝对路径：`"C:\Program Files\Git\cmd\git.exe"`。
 - 已验证 Python 3.14.5；若其他机器安装二进制依赖失败，可回退到 3.11/3.12 或 conda。
 - 前端零构建，不需要 Node.js；GitHub Pages 由 Actions 发布 `web/frontend/`。
-- **GitHub 网络加速**：国内 DNS 常把 `github.com` 解析到不可达 IP（`api.github.com` 通常正常）。本机已在 hosts 中固定 `140.82.112.3 github.com`，`git fetch/push` 约 2 秒。若再次失效，运行：
+- **GitHub 网络加速**：国内 DNS 常把 `github.com` 解析到不可达 IP（`api.github.com` 通常不受影响）。遇到 `git fetch/push` 卡住或浏览器打不开 GitHub 时，运行下面的脚本检测并写入当前可用 IP；不要依赖任何写死的 IP。
   ```powershell
   .\.venv\Scripts\python.exe scripts\check_github_network.py            # 只检测
   .\.venv\Scripts\python.exe scripts\check_github_network.py --apply    # 管理员权限写入可用 IP
   .\.venv\Scripts\python.exe scripts\check_github_network.py --restore  # 还原 hosts
   ```
-  脚本用 DoH + `curl --resolve` 逐个实测候选 IP，自动备份 hosts 到系统临时目录。备用通道：SSH over 443（`ssh.github.com:443` 已测可达）。
+  脚本用国内 DoH + `curl --resolve` 逐个实测候选 IP，自动备份 hosts；备用通道：SSH over 443（`ssh.github.com:443`）。
