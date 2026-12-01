@@ -164,6 +164,14 @@ def preprocessing() -> dict[str, Any]:
     )
 
 
+@app.get("/api/fields")
+def fields() -> dict[str, Any]:
+    """字段分析：48 个清洗字段的字典、真实缺失率、样本分布与探索性相关性。"""
+    from models.field_analysis import compute_field_analysis
+
+    return compute_field_analysis()
+
+
 @app.get("/api/orientation")
 def orientation() -> dict[str, Any]:
     """朝向分布、单价分位数、溢价估计、分区县与跨城市结果。"""

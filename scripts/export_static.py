@@ -29,6 +29,7 @@ from models.predict import (  # noqa: E402
     load_context,
 )
 from web.backend.app import (  # noqa: E402
+    fields,
     model_importance,
     model_metrics,
     model_predictions,
@@ -67,6 +68,7 @@ def export_all() -> dict[str, str]:
     for name, function in (
         ("overview", overview),
         ("preprocessing", preprocessing),
+        ("fields", fields),
         ("orientation", orientation),
         ("metrics", model_metrics),
         ("importance", model_importance),

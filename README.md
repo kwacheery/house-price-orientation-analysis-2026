@@ -8,6 +8,7 @@
 
 - 项目计划书：[docs/PLAN.md](docs/PLAN.md)
 - 项目结构与数据流：[docs/STRUCTURE.md](docs/STRUCTURE.md)
+- 原始/清洗字段字典：[docs/data_dictionary.md](docs/data_dictionary.md)
 - W3 特征字典：[docs/feature_dictionary.md](docs/feature_dictionary.md)
 - 协作与 Agent 约定：[AGENTS.md](AGENTS.md)
 - 课程原始材料（PDF / DOCX）已通过 `.gitignore` 排除，不进入版本管理。
@@ -29,6 +30,7 @@
 \* 链家城市首页卡片不展示区县，`district` 原值为空；W2 已用“小区/板块 → 区县”映射补全广州链家样本 30/30，并标记 `district_source`。广州主分析使用房天下数据，跨城市稳健性检验使用 `city`。
 
 - 详细报告：[`reports/pilot_w1_summary.json`](reports/pilot_w1_summary.json)、[`reports/pilot_w1_fields.csv`](reports/pilot_w1_fields.csv)、[`reports/pilot_w1_notes.md`](reports/pilot_w1_notes.md)。
+- 原始数据快照：`data/raw/{source}/{city}/2026-11-10.jsonl`（71 个文件、2.51 MB）随仓库提交，便于答辩现场复现；发布前已用 `scripts/sanitize_raw.py` 脱敏 44 处门牌号与 5 处楼栋/单元号（未发现手机号、微信、QQ），价格/面积/朝向/区县等分析字段未改动，重跑流水线数字一致。
 - 脱敏样本：[`data/samples/`](data/samples/)，每站 60 条，由 `python scripts/make_samples.py` 生成。
 - 链家/贝壳每城只取首页约 31 条，不翻页、不破解验证码；建成年份、装修、电梯等列表页缺失字段按“未知”处理。
 
@@ -91,10 +93,11 @@
 | 本地动态版 | `python scripts/run_web.py` → http://127.0.0.1:8000 | `/api/*` 实时读取真实产物 | 答辩主用，含 POST 预测 |
 | Pages 静态版 | https://kwacheery.github.io/house-price-orientation-analysis-2026/ | `web/frontend/data/*.json` | 在线预览/备份，浏览器用 Ridge 系数预测 |
 
-- 五个区块：数据概况、预处理对比、朝向分析、模型结果、价格预测；13 张 ECharts 图表全部来自真实数据（含真实值 vs 预测值散点图）。
+- 六个区块：数据概况、预处理对比、朝向分析、模型结果、**字段分析**、价格预测；17 张 ECharts 图表全部来自真实数据（含真实值 vs 预测值散点图）。
+- 字段分析区块：48 个清洗字段的字典（原始字段 → 清洗字段、口径、缺失处理、入模状态）+ 可筛选/搜索表格；清洗前后完整率来自全量报告，取值分布与 Pearson 相关来自每站 60 条脱敏样本（探索性，不作建模结论）。
 - 视觉：浅色拟物（neumorphism）风格、柔和双向阴影与内凹输入框；导航胶囊与按钮带**磁吸吸附动画**，滚动区块 `scroll-snap` 吸附。
 - 双形态共用同一份计算函数（`web/backend/app.py` 接口 → `export_static.py` 导出），数字一致；两套预测分别为 FastAPI Ridge 与静态 Ridge 系数，已实测同一房源输出一致。
-- ECharts 已本地化到 `web/frontend/assets/echarts.min.js`，离线也能出图；静态 JSON 共约 25 KB，无 `NaN` 非法值。
+- ECharts 已本地化到 `web/frontend/assets/echarts.min.js`，离线也能出图；静态 JSON 共 8 个文件、约 55 KB（含字段分析 `fields.json`），无 `NaN` 非法值。
 
 ## 大纲对照补齐（2026-11-17）
 

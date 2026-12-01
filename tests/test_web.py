@@ -12,6 +12,7 @@ from models.predict import build_feature_vector, effective_ridge_coefficients, l
 from scripts import export_static
 from web.backend.app import (
     PredictRequest,
+    fields,
     model_importance,
     model_metrics,
     model_predictions,
@@ -39,6 +40,37 @@ def test_preprocessing_endpoint():
     assert len(data["summary"]) >= 10
     assert "orientation" in data["missing"]
     assert data["outliers"]["rows"] == 152
+
+
+def test_fields_endpoint_returns_dictionary_and_real_stats():
+    data = fields()
+    assert data["available"] is True
+    assert data["field_count"] == 48
+    assert data["derived_count"] > 0
+    assert data["model_count"] > 0
+    assert len(data["fields"]) == 48
+    assert {item["field"] for item in data["fields"]} >= {"area", "orientation_main", "model_keep"}
+    assert data["clean_rows"] == 3302
+    assert data["sample_rows"] == 180
+
+    area = next(item for item in data["fields"] if item["field"] == "area")
+    assert area["after"] == 1.0
+    assert area["before_by_source"]["fang"] == 1.0
+    assert area["sample_count"] > 0
+
+    district = next(item for item in data["fields"] if item["field"] == "district")
+    assert district["before"] < district["after"]
+    assert data["missing_ranking"][0]["after"] <= data["missing_ranking"][-1]["after"]
+    assert any(item["field"] == "total_price" for item in data["correlations"])
+    assert data["category_distributions"]["floor_level"]
+
+
+def test_field_dictionary_matches_clean_field_order():
+    from crawler.parse import FIELD_ORDER
+    from pipeline.clean import EXTRA_FIELDS
+
+    names = [item["field"] for item in fields()["fields"]]
+    assert names == FIELD_ORDER + EXTRA_FIELDS
 
 
 def test_orientation_endpoint():
@@ -123,7 +155,7 @@ def test_static_export_writes_all_files(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(export_static, "OUTPUT_DIR", tmp_path)
     outputs = export_static.export_all()
     assert set(outputs) == {
-        "overview", "preprocessing", "orientation", "metrics", "importance",
+        "overview", "preprocessing", "fields", "orientation", "metrics", "importance",
         "predictions", "static_model",
     }
     for name, path in outputs.items():

@@ -25,7 +25,8 @@
 ├── docs/
 │   ├── PLAN.md                   # 项目计划书（v0.9，含大纲补齐记录）
 │   ├── STRUCTURE.md              # 本文件
-│   └── feature_dictionary.md     # W3 特征字典
+│   ├── feature_dictionary.md     # W3 特征字典
+│   └── data_dictionary.md        # 原始 → 清洗字段字典（48 列）
 ├── config/
 │   ├── settings.example.yaml     # 采集配置模板（URL/页数/延迟可配）
 │   └── settings.yaml             # 本地配置（不入库）
@@ -65,6 +66,7 @@
 │   ├── premium.py                # W5 朝向溢价、bootstrap、异质性、跨城市
 │   ├── full_sample.py            # 全样本 3297 条建模（≥2000 达标）
 │   ├── predict.py                # W6 表单输入 → 40 维特征映射（双形态共用）
+│   ├── field_analysis.py         # 字段字典 + 真实缺失率/样本分布/探索性相关（双形态共用）
 │   └── artifacts/                # 模型产物（不入库）
 ├── web/
 │   ├── __init__.py
@@ -72,14 +74,14 @@
 │   │   ├── __init__.py
 │   │   └── app.py                # W6 FastAPI 接口 + 静态托管
 │   └── frontend/
-│       ├── index.html            # 零构建单页：五个区块
+│       ├── index.html            # 零构建单页：六个区块
 │       ├── assets/
 │       │   ├── style.css         # 浅色拟物（neumorphism）样式
 │       │   └── echarts.min.js    # 本地 ECharts（离线可用）
 │       ├── js/
 │       │   ├── config.js         # 本地/Pages 模式判断与统一加载
-│       │   └── app.js            # 图表、磁吸交互、双形态预测
-│       └── data/                 # W7 静态导出 JSON（7 个，入库）
+│       │   └── app.js            # 17 张图表、字段表格、磁吸交互、双形态预测
+│       └── data/                 # W7 静态导出 JSON（8 个，入库）
 ├── scripts/                      # 可执行脚本
 │   ├── check_env.py              # W0 环境自检
 │   ├── pilot_w1.py               # W1 采集与字段完整率报告
@@ -87,7 +89,8 @@
 │   ├── plot_preprocessing.py     # W2 缺失值/异常值图表
 │   ├── export_static.py          # W7 导出 Pages JSON
 │   ├── run_web.py                # W6 启动 FastAPI
-│   └── run_pipeline.py           # 清洗→特征→训练→评估→导出一键串联
+│   ├── run_pipeline.py           # 清洗→特征→训练→评估→导出一键串联
+│   └── sanitize_raw.py           # raw 发布前脱敏（门牌号/楼栋号/手机号等）
 ├── tests/
 │   ├── test_parse.py             # 解析、数字提取、阻断识别
 │   ├── test_clean.py             # 清洗、区县补全、去重、特征标记
@@ -148,18 +151,19 @@
 | `premium.py` | 朝向溢价（参照组北、HC3、bootstrap）+ 分区县异质性 + 跨城市稳健性 | 已完成 |
 | `full_sample.py` | 全样本 3297 条建模（城市固定效应），满足大纲 ≥2000 条 | 已完成 |
 | `predict.py` | 表单输入映射为 40 维特征、Ridge 系数折算，供本地与静态版共用 | 已完成 |
+| `field_analysis.py` | 48 列字段字典、清洗前/后完整率、脱敏样本分布与探索性相关，供本地与静态版共用 | 已完成 |
 
 ### 3.4 `web/` 展示层
 
 | 文件 | 职责 | 状态 |
 |---|---|---|
-| `backend/app.py` | FastAPI 六个接口 + 静态文件托管 + 空数据兜底 | 已完成 |
-| `frontend/index.html` | 五个区块单页（概况/预处理/朝向/模型/预测） | 已完成 |
-| `frontend/assets/style.css` | 浅色拟物风格、磁吸与区块吸附动画样式 | 已完成 |
+| `backend/app.py` | FastAPI 七个接口（含 `/api/fields`）+ 静态文件托管 + 空数据兜底 | 已完成 |
+| `frontend/index.html` | 六个区块单页（概况/预处理/朝向/模型/字段/预测） | 已完成 |
+| `frontend/assets/style.css` | 浅色拟物风格、字段表格、磁吸与区块吸附动画样式 | 已完成 |
 | `frontend/assets/echarts.min.js` | 本地 ECharts 5.6，离线可用 | 已完成 |
 | `frontend/js/config.js` | 本地/Pages 模式判断与统一数据加载 | 已完成 |
-| `frontend/js/app.js` | 12 张图表、磁吸交互、双形态预测 | 已完成 |
-| `frontend/data/*.json` | 六个静态数据文件（约 25 KB） | 已生成 |
+| `frontend/js/app.js` | 17 张图表、字段筛选表格、磁吸交互、双形态预测 | 已完成 |
+| `frontend/data/*.json` | 八个静态数据文件（约 55 KB，含 `fields.json`） | 已生成 |
 
 ### 3.5 `scripts/` 入口脚本
 
@@ -169,16 +173,17 @@
 | `pilot_w1.py` | W1 采集、字段完整率统计与报告 | 已完成 |
 | `make_samples.py` | 从 raw 抽样生成脱敏 CSV | 已完成 |
 | `plot_preprocessing.py` | 生成缺失值对比图、异常值箱线图 | 已完成 |
-| `run_pipeline.py` | 清洗 → 特征 → 训练 → 评估 | 待实现 |
-| `export_static.py` | 导出 Pages 静态 JSON | 待实现 |
-| `run_web.py` | 启动本地 FastAPI | 待实现 |
+| `run_pipeline.py` | 清洗 → 特征 → 训练 → 评估 → 溢价 → 静态导出 | 已完成 |
+| `export_static.py` | 导出 Pages 静态 JSON | 已完成 |
+| `run_web.py` | 启动本地 FastAPI | 已完成 |
+| `sanitize_raw.py` | raw JSONL 发布前脱敏：手机号/座机/微信 QQ/门牌号/楼栋单元，默认只统计，`--apply` 才写入 | 已完成 |
 
 ### 3.6 其他目录
 
 | 目录 | 用途 | 提交策略 |
 |---|---|---|
-| `docs/` | 计划书、结构说明、W3 特征字典；后续补 `data_dictionary.md` | 提交 |
-| `tests/` | 解析、清洗、特征、建模与 Web 单测（52 项通过） | 提交 |
+| `docs/` | 计划书、结构说明、W3 特征字典、原始/清洗字段字典 | 提交 |
+| `tests/` | 解析、清洗、特征、建模与 Web 单测（54 项通过） | 提交 |
 | `reports/` | 报告、汇总 JSON/CSV、图表 | 提交最新版本 |
 | `data/samples/` | 每站 60 条脱敏样本 | 提交 |
 | `web/` | 本地动态版 + Pages 静态版 | 提交源码与静态数据 |
@@ -236,6 +241,7 @@ data/raw/{source}/{city_code}/{date}.jsonl
 - 每行一条 JSON 记录，字段顺序由 `crawler.parse.FIELD_ORDER` 统一。
 - 只追加、不覆盖；同一 URL 不重复写入。
 - **禁止手工修改或删除 raw 文件**；清洗结果必须能从 raw 重建。
+- 仓库内的 2026-11-10 快照是发布前脱敏副本：由 `scripts/sanitize_raw.py` 掩盖 44 处门牌号与 5 处楼栋/单元号（手机号/微信/QQ 未发现），价格、面积、朝向、区县等分析字段未改动，复现结果与原快照完全一致。
 
 ### 5.2 清洗层 `data/processed/clean.csv`
 
@@ -297,7 +303,7 @@ reports/{metrics.json,premium.json,modeling_report.md,orientation_premium.csv,..
 | `crawler/`、`pipeline/`、`models/`、`scripts/`、`tests/`、`web/` | 提交 | 源码与测试 |
 | `docs/`、`reports/`、`README.md`、`AGENTS.md` | 提交 | 文档与最新报告 |
 | `data/samples/` | 提交 | 脱敏小样本 |
-| `data/raw/**` | 忽略 | 原始数据体积大、含站点信息 |
+| `data/raw/**` | 提交（脱敏快照） | 2026-11-10 快照，71 个 JSONL / 2.51 MB，已用 `scripts/sanitize_raw.py` 脱敏 |
 | `data/processed/**` | 忽略 | 可由 raw 重建 |
 | `data/db/**`、`*.sqlite*`、`*.db` | 忽略 | 数据库产物 |
 | `logs/**`、`*.log` | 忽略 | 运行日志 |
@@ -368,11 +374,11 @@ reports/{metrics.json,premium.json,modeling_report.md,orientation_premium.csv,..
 - [x] 主样本口径：广州房天下 1251 条；别墅与异常值保留、只做标记。
 - [x] `models/{common,train,evaluate,premium,full_sample,predict}.py`、`tests/test_models.py`：基线、主模型、消融、敏感性、朝向溢价、全样本 3297 条建模。
 - [x] 最优 HistGB 测试 R²=0.710、RMSE 14106 元/㎡；朝向溢价控制混杂后不显著（如实报告）。
-- [x] `web/backend/app.py`、`web/frontend/`、`scripts/{export_static,run_web,run_pipeline}.py`、`tests/test_web.py`：本地/Pages 双形态 Web，13 张真实图表、浅色拟物与磁吸交互。
+- [x] `web/backend/app.py`、`web/frontend/`、`scripts/{export_static,run_web,run_pipeline}.py`、`tests/test_web.py`：本地/Pages 双形态 Web，17 张真实图表、浅色拟物与磁吸交互。
+- [x] 字段分析区块：`models/field_analysis.py` + `/api/fields` + `fields.json`，48 列字段字典（可筛选/搜索）与真实完整率/样本探索统计；本地与 Pages 数字一致。
+- [x] `docs/data_dictionary.md`：原始字段与清洗字段对照。
 - [x] 大纲补齐：MSE、区域均价偏离度、相关性矩阵、建表脚本、配置模板、报告草稿与三人分工/AI 声明。
 
 待办：
-
-- [ ] `docs/data_dictionary.md`：原始字段与清洗字段对照。
 - [ ] 最终报告 PDF（10–15 页）：把 `reports/project_report.md` 草稿排版，补目录页码、统一图表编号、插入真实截图。
 - [x] 房龄/装修在主样本中全缺，已在 `reports/modeling_report.md` 作为数据源局限性说明；多城市样本仅做稳健性检验。

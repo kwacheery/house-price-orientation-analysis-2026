@@ -23,7 +23,8 @@
         <button class="nav-btn magnet" data-target="preprocessing">02 预处理</button>
         <button class="nav-btn magnet" data-target="orientation">03 朝向</button>
         <button class="nav-btn magnet" data-target="model">04 模型</button>
-        <button class="nav-btn magnet" data-target="predict">05 预测</button>
+        <button class="nav-btn magnet" data-target="fields">05 字段</button>
+        <button class="nav-btn magnet" data-target="predict">06 预测</button>
       </nav>
       <div class="mode-pill" id="modePill"><span class="mode-dot"></span><span id="modeText">检测中…</span></div>
     </header>
@@ -167,10 +168,65 @@
         </div>
       </section>
 
-      <!-- 05 交互预测 -->
+      <!-- 05 字段分析 -->
+      <section class="section" id="fields">
+        <div class="section-head">
+          <div class="eyebrow">05 / FIELD ANALYSIS</div>
+          <h1>每个字段从哪里来，缺失在哪里</h1>
+          <p>48 个清洗字段的类型、来源、口径与入模状态一目了然；完整率来自全量清洗报告，取值分布与相关性基于脱敏样本，只作探索性展示。</p>
+        </div>
+
+        <div class="inset-strip" id="fieldStrip">
+          <div><span>清洗字段</span><strong id="fieldCount">—</strong></div>
+          <div><span>清洗派生</span><strong id="fieldDerived">—</strong></div>
+          <div><span>参与建模</span><strong id="fieldModel">—</strong></div>
+          <div><span>脱敏样本</span><strong id="fieldSamples">—</strong></div>
+        </div>
+
+        <div class="chart-grid two">
+          <div class="panel">
+            <div class="panel-head"><h3>字段完整率：清洗前 → 后</h3><span class="panel-tag">缺失 Top 12</span></div>
+            <div class="chart" id="chartFieldMissing"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>数值字段与单价相关性</h3><span class="panel-tag">脱敏样本 · Pearson</span></div>
+            <div class="chart" id="chartFieldCorr"></div>
+          </div>
+        </div>
+
+        <div class="chart-grid two">
+          <div class="panel">
+            <div class="panel-head"><h3>字段类型构成</h3><span class="panel-tag">48 字段</span></div>
+            <div class="chart" id="chartFieldTypes"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>类别字段样本取值 Top 5</h3><span class="panel-tag">每站 60 条</span></div>
+            <div class="chart" id="chartFieldCategories"></div>
+          </div>
+        </div>
+
+        <div class="chart-grid one">
+          <div class="panel dictionary-panel">
+            <div class="panel-head"><h3>字段字典：原始字段 → 清洗字段</h3><span class="panel-tag" id="dictTag">—</span></div>
+            <div class="dict-toolbar">
+              <div class="dict-chips" id="fieldChips"></div>
+              <input type="search" id="fieldSearch" class="dict-search" placeholder="搜索字段 / 含义" autocomplete="off">
+            </div>
+            <div class="dict-scroll">
+              <table class="dict-table">
+                <thead><tr><th>字段</th><th>分组</th><th>类型</th><th>原始字段</th><th>含义 / 口径</th><th>完整率 前→后</th><th>入模</th><th>缺失处理</th></tr></thead>
+                <tbody id="fieldTableBody"></tbody>
+              </table>
+            </div>
+            <p class="form-hint" id="fieldNote">缺失率来自全量报告；样本取值与相关性仅用于探索，不作为建模结论。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 交互预测 -->
       <section class="section" id="predict">
         <div class="section-head">
-          <div class="eyebrow">05 / PRICE PREDICTOR</div>
+          <div class="eyebrow">06 / PRICE PREDICTOR</div>
           <h1>试一套房源</h1>
           <p>输入区县、面积、朝向与楼层，即时估算单价。本地版调用 FastAPI，静态版用导出的 Ridge 系数在浏览器计算。</p>
         </div>

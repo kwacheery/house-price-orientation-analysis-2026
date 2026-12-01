@@ -24,7 +24,7 @@
 | W2 清洗 | 完成 | 3326 → 3302 条；`model_keep=1` 3297 条；`clean_version=w2-v1` |
 | W3 特征工程 | 完成 | `w3-v1`；广州房天下主样本 1251 条，训练 1000 / 测试 251，入模特征 40 个；33 项测试全通过 |
 | W4/W5 建模与溢价 | 完成 | 最优 HistGB 测试 R²=0.710、RMSE 14106 元/㎡，较区县均值基线降 25.8%；朝南溢价 +4.1% 但不显著 |
-| W6/W7 Web 可视化 | 完成 | 本地 FastAPI + Pages 静态版双形态，13 张真实图表、浅色拟物与磁吸交互；静态 JSON 与 API 数字一致 |
+| W6/W7 Web 可视化 | 完成 | 本地 FastAPI + Pages 静态版双形态，17 张真实图表 + 48 字段字典表格、浅色拟物与磁吸交互；静态 JSON 与 API 数字一致 |
 | 大纲对照补齐 | 完成 | 全样本 3297 条建模（≥2000 达标）、报告草稿、建表脚本、MSE、区域均价偏离度、相关性矩阵、Web 散点图、配置模板；52 项测试全通过 |
 
 W2 已确认的口径：
@@ -117,7 +117,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 ### 5.1 分层
 
 ```text
-data/raw/{source}/{city_code}/{date}.jsonl   # 原始层，只追加，不入库
+data/raw/{source}/{city_code}/{date}.jsonl   # 原始层，只追加；脱敏快照入库（见 5.2）
 data/processed/clean.csv                     # 清洗层，可重建，不入库
 data/processed/features.csv                  # 特征层，W3 生成，不入库
 data/samples/{source}_sample.csv             # 脱敏样本，入库
@@ -125,9 +125,9 @@ data/samples/{source}_sample.csv             # 脱敏样本，入库
 
 ### 5.2 禁止事项
 
-- **禁止手工修改、覆盖或删除 `data/raw/` 下的原始 JSONL。**
+- **禁止手工修改、覆盖或删除 `data/raw/` 下的原始 JSONL**；发布前脱敏统一用 `scripts/sanitize_raw.py`（经课程组确认，2026-11-10 快照脱敏后随仓库提交，作为答辩复现材料）。
 - **禁止手工编辑 `data/processed/clean.csv`**；必须改 `pipeline/clean.py` 后重跑。
-- 禁止把 `data/raw/`、`data/processed/`、`logs/`、`models/artifacts/` 提交到 Git。
+- 禁止把 `data/processed/`、`logs/`、`models/artifacts/` 提交到 Git；`data/raw/` 只允许提交经 `scripts/sanitize_raw.py` 脱敏的快照。
 - 禁止在代码或仓库中写入 Cookie、账号、手机号、微信、门牌号、密钥。
 - 禁止为采集而破解验证码、登录、403/429 限制或绕过 robots 合规限制。
 
@@ -161,7 +161,7 @@ data/samples/{source}_sample.csv             # 脱敏样本，入库
 
 要求：
 
-- 当前基线：`pytest` 52 项全部通过（解析 11 + 清洗 14 + 特征 8 + 建模 10 + Web 9）。
+- 当前基线：`pytest` 54 项全部通过（解析 11 + 清洗 14 + 特征 8 + 建模 10 + Web 11）。
 - 新增解析规则 → 补 `tests/test_parse.py`。
 - 新增清洗/特征逻辑 → 补 `tests/test_clean.py` 或 `tests/test_features.py`。
 - 特征工程必须包含防泄漏检查：目标编码/统计量只能从训练集拟合。
@@ -172,7 +172,7 @@ data/samples/{source}_sample.csv             # 脱敏样本，入库
 - 当前仓库所有 W1/W2 改动可能尚未提交；提交前先看 `git status`，不要覆盖他人未提交工作。
 - 使用绝对路径 Git：`& "C:\Program Files\Git\cmd\git.exe"`。
 - 建议按里程碑提交，例如：`feat: W2 清洗流水线`、`docs: 补充项目结构`、`feat: W3 特征工程`。
-- 提交前确认没有 `.venv/`、`data/raw/`、`data/processed/`、`logs/`、密钥文件。
+- 提交前确认没有 `.venv/`、`data/processed/`、`logs/`、密钥文件；`data/raw/` 只允许包含已脱敏的 2026-11-10 快照。
 - 课程 PDF/DOCX 已在 `.gitignore` 中排除，不要强制加入。
 - 不执行 `git reset --hard`、`git clean -fd` 等可能丢失用户数据的命令。
 
@@ -187,7 +187,8 @@ data/samples/{source}_sample.csv             # 脱敏样本，入库
 | 清洗口径变化 | `reports/preprocessing_report.md`、`docs/PLAN.md` 6.x |
 | 新增特征 | `docs/feature_dictionary.md`（W3 已建，新特征需同步补充） |
 | 建模/溢价结果变化 | `reports/modeling_report.md`、`reports/metrics.json`、`docs/PLAN.md` 8.x |
-| 新增原始/清洗字段 | `docs/data_dictionary.md`（待建）、`docs/STRUCTURE.md` |
+| 新增原始/清洗字段 | `docs/data_dictionary.md`、`docs/STRUCTURE.md` |
+| 新增 Web 区块/接口 | `README.md`、`docs/STRUCTURE.md`、`tests/test_web.py`、静态导出 `fields.json` |
 | 新增依赖 | `requirements.txt`、`README.md` |
 
 ## 9. Windows 注意事项
@@ -203,6 +204,6 @@ data/samples/{source}_sample.csv             # 脱敏样本，入库
 
 W0–W7 全部完成。Web 代码见 `web/`、`models/predict.py`、`scripts/{export_static,run_web,run_pipeline}.py`；双形态数字一致（实测同一房源 44474 元/㎡）。
 
-1. 新建 `docs/data_dictionary.md`：原始字段与清洗字段对照。
+1. ~~新建 `docs/data_dictionary.md`：原始字段与清洗字段对照。~~ 已完成（含 Web 字段分析区块）。
 2. 把 `reports/project_report.md` 草稿排版为 10–15 页 PDF：补目录页码、图表统一编号、插入真实截图；AI 声明与三人贡献（姜金武采集+人工验证、陈胜涛 Web 框架、蒙品华队长设计项目框架并讲解技术细节）已写入草稿。
 3. 截图与现场系统一致（本地版 + Pages 版），答辩前完整彩排一键流水线：`python scripts/run_pipeline.py --day 2026-11-10`。

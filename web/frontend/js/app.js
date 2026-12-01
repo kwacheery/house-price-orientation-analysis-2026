@@ -304,7 +304,140 @@
     });
   }
 
-  /* ---------- 05 预测 ---------- */
+  /* ---------- 05 字段分析 ---------- */
+  var fieldRows = [];
+  var fieldFiltersBound = false;
+
+  function rateText(value) {
+    return value === null || value === undefined ? '—' : (value * 100).toFixed(1) + '%';
+  }
+
+  function renderFieldTable() {
+    var chips = $('#fieldChips');
+    var group = chips.getAttribute('data-active') || '全部';
+    var query = ($('#fieldSearch').value || '').trim().toLowerCase();
+    var rows = fieldRows.filter(function (item) {
+      var inGroup = group === '全部' || item.group === group;
+      var text = (item.field + ' ' + item.raw_field + ' ' + item.meaning + ' ' + item.group).toLowerCase();
+      return inGroup && (!query || text.indexOf(query) >= 0);
+    });
+    var body = $('#fieldTableBody');
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="8" class="dict-empty">没有匹配的字段</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map(function (item) {
+      var low = item.after !== null && item.after !== undefined && item.after < 0.8;
+      var used = item.model.indexOf('是') === 0;
+      return '<tr>' +
+        '<td><code>' + item.field + '</code></td>' +
+        '<td>' + item.group + '</td>' +
+        '<td>' + item.dtype + '</td>' +
+        '<td>' + item.raw_field + '</td>' +
+        '<td>' + item.meaning + '</td>' +
+        '<td class="dict-rate' + (low ? ' is-low' : '') + '">' + rateText(item.before) + ' → ' + rateText(item.after) + '</td>' +
+        '<td class="dict-model' + (used ? '' : ' is-no') + '">' + item.model + '</td>' +
+        '<td>' + item.missing_policy + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function bindFieldFilters() {
+    if (fieldFiltersBound) return;
+    fieldFiltersBound = true;
+    var chips = $('#fieldChips');
+    chips.addEventListener('click', function (event) {
+      var button = event.target.closest('.dict-chip');
+      if (!button) return;
+      $$('.dict-chip').forEach(function (item) { item.classList.toggle('is-active', item === button); });
+      chips.setAttribute('data-active', button.dataset.group);
+      renderFieldTable();
+    });
+    $('#fieldSearch').addEventListener('input', renderFieldTable);
+  }
+
+  function renderFields(data) {
+    fieldRows = data.fields || [];
+    $('#fieldCount').textContent = fmt(data.field_count || fieldRows.length);
+    $('#fieldDerived').textContent = fmt(data.derived_count);
+    $('#fieldModel').textContent = fmt(data.model_count);
+    $('#fieldSamples').textContent = fmt(data.sample_rows);
+    $('#dictTag').textContent = (data.clean_version || 'w2-v1') + ' · ' + fieldRows.length + ' 字段';
+    $('#fieldNote').textContent = data.sample_note || '样本统计仅作探索性展示。';
+
+    var groups = ['全部'];
+    fieldRows.forEach(function (item) { if (groups.indexOf(item.group) < 0) groups.push(item.group); });
+    $('#fieldChips').innerHTML = groups.map(function (group, index) {
+      return '<button class="dict-chip' + (index === 0 ? ' is-active' : '') + '" data-group="' + group + '">' + group + '</button>';
+    }).join('');
+    $('#fieldChips').setAttribute('data-active', '全部');
+    renderFieldTable();
+    bindFieldFilters();
+
+    var ranking = (data.missing_ranking || []).slice(0, 12);
+    draw('chartFieldMissing', {
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function (v) { return (v * 100).toFixed(1) + '%'; } },
+      legend: { top: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 10 } },
+      grid: { left: 92, right: 20, top: 32, bottom: 24 },
+      xAxis: Object.assign({ type: 'value', min: 0, max: 1, axisLabel: { formatter: function (v) { return (v * 100) + '%'; }, fontSize: 10, color: COLORS.muted } }, axisStyle()),
+      yAxis: Object.assign({ type: 'category', data: ranking.map(function (r) { return r.field; }).reverse() }, axisStyle(), { splitLine: { show: false }, axisLabel: { fontSize: 9, color: COLORS.muted } }),
+      series: [
+        { name: '清洗前', type: 'bar', barWidth: '30%', data: ranking.map(function (r) { return r.before || 0; }).reverse(), itemStyle: { color: COLORS.sand, borderRadius: [0, 4, 4, 0] } },
+        { name: '清洗后', type: 'bar', barWidth: '30%', data: ranking.map(function (r) { return r.after || 0; }).reverse(), itemStyle: { color: COLORS.accent, borderRadius: [0, 4, 4, 0] } }
+      ]
+    });
+
+    var correlations = (data.correlations || []).slice().sort(function (a, b) { return a.corr - b.corr; });
+    draw('chartFieldCorr', {
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) { var c = correlations[ps[0].dataIndex]; return c.field + '<br/>r = ' + c.corr.toFixed(3) + '<br/>样本对 ' + c.n; } },
+      grid: { left: 104, right: 22, top: 12, bottom: 26 },
+      xAxis: Object.assign({ type: 'value', min: -1, max: 1 }, axisStyle()),
+      yAxis: Object.assign({ type: 'category', data: correlations.map(function (c) { return c.field; }) }, axisStyle(), { splitLine: { show: false }, axisLabel: { fontSize: 9, color: COLORS.muted } }),
+      series: [{
+        type: 'bar', barWidth: '55%',
+        data: correlations.map(function (c) { return c.corr; }),
+        itemStyle: { color: function (p) { return p.value >= 0 ? COLORS.accent : COLORS.coral; }, borderRadius: 4 }
+      }]
+    });
+
+    draw('chartFieldTypes', {
+      tooltip: { trigger: 'item', formatter: '{b}: {c} 个 ({d}%)' },
+      legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 10 } },
+      color: [COLORS.accent, COLORS.blue, COLORS.sand, COLORS.coral, COLORS.accentSoft],
+      series: [{
+        type: 'pie', radius: ['46%', '72%'], center: ['50%', '43%'],
+        itemStyle: { borderColor: '#e9eef3', borderWidth: 4, borderRadius: 6 },
+        label: { formatter: '{b}\n{c}', fontSize: 10, color: COLORS.text },
+        data: (data.dtype_counts || []).map(function (item) { return { name: item.dtype, value: item.count }; })
+      }]
+    });
+
+    var categories = data.category_distributions || {};
+    var catFields = ['orientation', 'floor_level', 'building_type'].filter(function (key) { return categories[key] && categories[key].length; });
+    var catValues = [];
+    catFields.forEach(function (key) {
+      categories[key].forEach(function (item) { if (catValues.indexOf(item.value) < 0) catValues.push(item.value); });
+    });
+    draw('chartFieldCategories', {
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { top: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 10 } },
+      grid: { left: 40, right: 16, top: 32, bottom: 56 },
+      xAxis: Object.assign({ type: 'category', data: catValues, axisLabel: { rotate: 32, fontSize: 9, color: COLORS.muted } }, axisStyle(), { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axisStyle()),
+      series: catFields.map(function (key, index) {
+        return {
+          name: key, type: 'bar', barWidth: '20%',
+          data: catValues.map(function (value) {
+            var hit = categories[key].filter(function (item) { return item.value === value; })[0];
+            return hit ? hit.count : 0;
+          }),
+          itemStyle: { color: [COLORS.accent, COLORS.blue, COLORS.sand][index % 3], borderRadius: [4, 4, 0, 0] }
+        };
+      })
+    });
+  }
+
+  /* ---------- 06 预测 ---------- */
   var modelConfig = null;
 
   function fillSelects() {
@@ -488,6 +621,7 @@
     var tasks = [
       ['overview', renderOverview],
       ['preprocessing', renderPreprocessing],
+      ['fields', renderFields],
       ['orientation', renderOrientation],
       ['metrics', renderModel],
       ['importance', renderImportance],
@@ -496,7 +630,7 @@
     await Promise.all(tasks.map(async function (task) {
       try { task[1](await CFG.load(task[0])); }
       catch (error) {
-        var target = { overview: '#chartSources', preprocessing: '#chartSteps', orientation: '#chartPremium', metrics: '#chartModels', importance: '#chartImportance', predictions: '#chartTruePred' }[task[0]];
+        var target = { overview: '#chartSources', preprocessing: '#chartSteps', fields: '#chartFieldMissing', orientation: '#chartPremium', metrics: '#chartModels', importance: '#chartImportance', predictions: '#chartTruePred' }[task[0]];
         var el = document.querySelector(target);
         if (el) el.innerHTML = '<div style="padding:28px;text-align:center;color:#8293a0;font-size:12px">' + (error.message || '暂无数据') + '</div>';
       }

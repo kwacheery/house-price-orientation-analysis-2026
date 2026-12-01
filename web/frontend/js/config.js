@@ -8,6 +8,7 @@
   var endpoints = {
     overview: 'overview',
     preprocessing: 'preprocessing',
+    fields: 'fields',
     orientation: 'orientation',
     metrics: 'model/metrics',
     importance: 'model/importance',

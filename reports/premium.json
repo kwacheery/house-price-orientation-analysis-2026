@@ -25,10 +25,10 @@
   "cross_city_rows": 8,
   "limitation": "房龄与装修在主样本中全缺，未作为控制变量；观察性数据，不做因果断言。",
   "outputs": [
-    "C:\\Users\\Administrator\\Desktop\\shcoolwork\\shcoolwork\\reports\\orientation_premium.csv",
-    "C:\\Users\\Administrator\\Desktop\\shcoolwork\\shcoolwork\\reports\\orientation_bootstrap.csv",
-    "C:\\Users\\Administrator\\Desktop\\shcoolwork\\shcoolwork\\reports\\district_premium.csv",
-    "C:\\Users\\Administrator\\Desktop\\shcoolwork\\shcoolwork\\reports\\cross_city_premium.csv",
-    "C:\\Users\\Administrator\\Desktop\\shcoolwork\\shcoolwork\\reports\\figures\\orientation_premium.png"
+    "C:\\Users\\Administrator\\Desktop\\house-price-orientation-analysis-2026\\reports\\orientation_premium.csv",
+    "C:\\Users\\Administrator\\Desktop\\house-price-orientation-analysis-2026\\reports\\orientation_bootstrap.csv",
+    "C:\\Users\\Administrator\\Desktop\\house-price-orientation-analysis-2026\\reports\\district_premium.csv",
+    "C:\\Users\\Administrator\\Desktop\\house-price-orientation-analysis-2026\\reports\\cross_city_premium.csv",
+    "C:\\Users\\Administrator\\Desktop\\house-price-orientation-analysis-2026\\reports\\figures\\orientation_premium.png"
   ]
 }
