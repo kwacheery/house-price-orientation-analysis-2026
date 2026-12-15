@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>城市房价预测与朝向溢价分析 · 纯 HTML 保底版</title>
+  <style>
+    :root {
+      --bg: #eef1f5;
+      --card: #f7f9fb;
+      --ink: #1f2937;
+      --muted: #64748b;
+      --accent: #2f8f7a;
+      --accent-soft: #d9ede7;
+      --warn: #d97757;
+      --line: #dfe6ee;
+      --shadow: 8px 8px 18px #d3dae2, -8px -8px 18px #ffffff;
+      --inset: inset 3px 3px 7px #d3dae2, inset -3px -3px 7px #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+    header {
+      background: var(--card);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 30px 34px;
+      margin-bottom: 26px;
+    }
+    header h1 { margin: 0 0 8px; font-size: 27px; letter-spacing: .5px; }
+    header p { margin: 4px 0; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+    nav a {
+      text-decoration: none;
+      color: var(--accent);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    section {
+      background: var(--card);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 26px 30px;
+      margin-bottom: 24px;
+    }
+    h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: var(--accent);
+      border-left: 5px solid var(--accent);
+      padding-left: 12px;
+    }
+    h3 { margin: 22px 0 8px; font-size: 16px; }
+    .lead { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 6px;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 700; background: #f0f4f8; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .best { color: var(--accent); font-weight: 800; }
+    .cards { display: flex; flex-wrap: wrap; gap: 14px; margin: 16px 0; }
+    .card {
+      flex: 1 1 150px;
+      background: var(--card);
+      box-shadow: var(--inset);
+      border-radius: 16px;
+      padding: 14px 18px;
+    }
+    .card span { display: block; color: var(--muted); font-size: 12px; }
+    .card strong { display: block; font-size: 24px; margin-top: 4px; }
+    .bar-row { display: flex; align-items: center; gap: 12px; margin: 7px 0; font-size: 13px; }
+    .bar-label { width: 130px; flex: none; color: var(--muted); }
+    .bar-track { flex: 1; height: 14px; border-radius: 999px; background: #e3e9ef; box-shadow: var(--inset); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+    .bar-fill.alt { background: #9bb7d4; }
+    .bar-fill.warn { background: var(--warn); }
+    .bar-value { width: 74px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+    .notice {
+      margin: 16px 0 4px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      box-shadow: var(--inset);
+      background: #f2f6fa;
+      font-size: 14px;
+    }
+    .notice strong { color: var(--accent); }
+    ul { margin: 8px 0 0; padding-left: 22px; font-size: 14px; }
+    li { margin: 5px 0; }
+    footer { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 0 0; }
+    footer a { color: var(--accent); }
+    code { background: #e8eef4; border-radius: 5px; padding: 1px 6px; font-size: 13px; }
+    @media (max-width: 700px) {
+      .bar-label { width: 90px; }
+      section, header { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>城市房价预测与朝向溢价分析</h1>
+    <p>广州二手房 · 3 人组 ·《数据预处理》课程项目</p>
+    <p>数据采集 → 清洗 → 特征工程 → 房价预测 → 朝向溢价 → Web 展示，全链路成果速览。</p>
+    <span class="badge">纯 HTML + CSS 保底版 · 无 JavaScript · 无网络依赖</span>
+  </header>
+
+  <nav>
+    <a href="#overview">01 数据概况</a>
+    <a href="#prep">02 数据预处理</a>
+    <a href="#orientation">03 朝向溢价</a>
+    <a href="#model">04 模型结果</a>
+    <a href="#extra">05 消融与全样本</a>
+    <a href="#summary">06 结论与分工</a>
+  </nav>
+
+  <section id="overview">
+    <h2>01 数据概况</h2>
+    <p class="lead">三站采集 3326 条，清洗输出 3302 条，建模可用 3297 条；广州房天下主样本 1251 条用于主分析与朝向溢价。</p>
+    <div class="cards">
+      <div class="card"><span>原始采集</span><strong>3,326</strong></div>
+      <div class="card"><span>清洗输出</span><strong>3,302</strong></div>
+      <div class="card"><span>建模可用</span><strong>3,297</strong></div>
+      <div class="card"><span>广州主样本</span><strong class="best">1,251</strong></div>
+      <div class="card"><span>训练 / 测试</span><strong>1,000 / 251</strong></div>
+    </div>
+    <h3>站点来源分布（原始层）</h3>
+    <div class="bar-row"><span class="bar-label">房天下 fang</span><span class="bar-track"><span class="bar-fill" style="width:38.3%"></span></span><span class="bar-value">1,274</span></div>
+    <div class="bar-row"><span class="bar-label">链家 lianjia</span><span class="bar-track"><span class="bar-fill alt" style="width:31.0%"></span></span><span class="bar-value">1,032</span></div>
+    <div class="bar-row"><span class="bar-label">贝壳 beike</span><span class="bar-track"><span class="bar-fill alt" style="width:30.7%"></span></span><span class="bar-value">1,020</span></div>
+    <p class="lead" style="margin-top:14px">数据来源：房天下广州 11 区翻页；链家/贝壳多城市首页（仅用于跨城市稳健性检验）。采集时间 2026-11-10。</p>
+  </section>
+
+  <section id="prep">
+    <h2>02 数据预处理</h2>
+    <p class="lead">清洗脚本 <code>pipeline/clean.py</code>（w2-v1）。原则是「保留样本 + 显式未知 + 只标记不删除」，禁止无依据 <code>dropna()</code> / <code>fillna(0)</code>。</p>
+    <table>
+      <thead><tr><th>步骤</th><th class="num">输入</th><th class="num">删除</th><th class="num">输出</th></tr></thead>
+      <tbody>
+        <tr><td>读取 raw（按 source+url 去重）</td><td class="num">3,326</td><td class="num">0</td><td class="num">3,326</td></tr>
+        <tr><td>类型转换 / 文本清洗 / 朝向标准化</td><td class="num">3,326</td><td class="num">0</td><td class="num">3,326</td></tr>
+        <tr><td>单价重算</td><td class="num">3,326</td><td class="num">0</td><td class="num">3,326</td></tr>
+        <tr><td>业务重复去重</td><td class="num">3,326</td><td class="num">24</td><td class="num">3,302</td></tr>
+        <tr><td>跨平台重复标记 / 区县补全 / 缺失处理</td><td class="num">3,302</td><td class="num">0</td><td class="num">3,302</td></tr>
+      </tbody>
+    </table>
+    <div class="cards">
+      <div class="card"><span>异常值标记（IQR，只标记）</span><strong>152</strong></div>
+      <div class="card"><span>单价偏差 &gt;5%</span><strong>43</strong></div>
+      <div class="card"><span>别墅/独栋标记</span><strong>143</strong></div>
+      <div class="card"><span>跨平台重复</span><strong>5</strong></div>
+      <div class="card"><span>链家广州区县补全</span><strong>30/30</strong></div>
+    </div>
+    <h3>缺失值与异常值处理依据</h3>
+    <ul>
+      <li>朝向缺失 13 条设「未知」并标记，不删除；建成年份缺 2,636 条、装修缺 2,513 条、楼层缺 930 条，均设「未知」类别。</li>
+      <li>电梯字段全缺（列表页不提供），明确不作为模型特征。</li>
+      <li>单价统一重算：<code>unit_price = total_price × 10000 / area</code>，原始挂牌价保留在 <code>unit_price_raw</code>；偏差 &gt;5% 的 43 条均为别墅/大平层（面积口径混用），只标记 <code>unit_price_suspect=1</code>。</li>
+      <li>异常值按区县 IQR（样本 &lt;50 回退全市）标记，同时保留全市 3σ 对照；不做删除，建模阶段用「剔除 vs 保留」敏感性对比。</li>
+      <li>线性/Ridge 模型用 Z-Score 标准化，只在训练集 fit；树模型保持原始尺度。</li>
+    </ul>
+  </section>
+
+  <section id="orientation">
+    <h2>03 朝向溢价（项目核心）</h2>
+    <p class="lead">以「北」为参照，控制 <code>log(area)</code>、<code>floor_ratio</code>、<code>rooms</code> 与区县固定效应，HC3 稳健标准误；样本 1,251 条。溢价 = exp(β) − 1。</p>
+    <table>
+      <thead><tr><th>朝向</th><th class="num">样本量</th><th class="num">溢价</th><th>95% 置信区间</th><th class="num">p 值</th></tr></thead>
+      <tbody>
+        <tr><td>北（参照组）</td><td class="num">63</td><td class="num">—</td><td>—</td><td class="num">—</td></tr>
+        <tr><td><strong>南</strong></td><td class="num">894</td><td class="num best">+4.1%</td><td>[−5.4%, +14.4%]</td><td class="num">0.413</td></tr>
+        <tr><td>东南</td><td class="num">143</td><td class="num">−0.4%</td><td>[−10.6%, +10.4%]</td><td class="num">0.945</td></tr>
+        <tr><td>东</td><td class="num">46</td><td class="num">+19.7%</td><td>[+0.2%, +43.1%]</td><td class="num">0.048</td></tr>
+      </tbody>
+    </table>
+    <div class="notice">
+      <strong>结论：</strong>控制混杂变量后，朝南 <strong>未发现显著溢价</strong>（置信区间跨 0，p=0.413）；1,000 次 bootstrap 结论一致。原始朝向分布的 Kruskal-Wallis 检验显著（p=2.5×10⁻⁷），说明未调整的组间差异主要来自面积、区位等混杂变量。
+    </div>
+    <ul>
+      <li>分区县：11 区中仅荔湾区朝南溢价显著为负（−32.7%，p=0.011），其余不显著；存在多重比较，仅作探索性解读。</li>
+      <li>跨城市稳健性：链家/贝壳 + 城市固定效应下朝南 −1.3%（p=0.80），方向与广州不一致且不显著，不混入广州主结论。</li>
+    </ul>
+  </section>
+
+  <section id="model">
+    <h2>04 模型结果与评估</h2>
+    <p class="lead">三个基线 + 三个候选模型，5 折交叉验证只在训练集调参；测试集仅用于最终评估，指标反变换到元/㎡尺度。</p>
+    <table>
+      <thead><tr><th>模型（测试集）</th><th class="num">RMSE（元/㎡）</th><th class="num">MAE</th><th class="num">R²</th></tr></thead>
+      <tbody>
+        <tr><td>全局均值基线</td><td class="num">27,425</td><td class="num">19,882</td><td class="num">−0.096</td></tr>
+        <tr><td>区县均值基线</td><td class="num">19,019</td><td class="num">12,017</td><td class="num">0.473</td></tr>
+        <tr><td>面积单变量基线</td><td class="num">25,483</td><td class="num">17,727</td><td class="num">0.053</td></tr>
+        <tr><td>Ridge</td><td class="num">16,779</td><td class="num">10,505</td><td class="num">0.590</td></tr>
+        <tr><td>RandomForest</td><td class="num">14,216</td><td class="num">8,723</td><td class="num">0.705</td></tr>
+        <tr><td><strong class="best">HistGradientBoosting（最优）</strong></td><td class="num best">14,106</td><td class="num">8,834</td><td class="num best">0.710</td></tr>
+      </tbody>
+    </table>
+    <h3>测试集 RMSE 对比（越短越好）</h3>
+    <div class="bar-row"><span class="bar-label">全局均值</span><span class="bar-track"><span class="bar-fill warn" style="width:100%"></span></span><span class="bar-value">27,425</span></div>
+    <div class="bar-row"><span class="bar-label">区县均值</span><span class="bar-track"><span class="bar-fill warn" style="width:69.4%"></span></span><span class="bar-value">19,019</span></div>
+    <div class="bar-row"><span class="bar-label">Ridge</span><span class="bar-track"><span class="bar-fill alt" style="width:61.2%"></span></span><span class="bar-value">16,779</span></div>
+    <div class="bar-row"><span class="bar-label">RandomForest</span><span class="bar-track"><span class="bar-fill" style="width:51.8%"></span></span><span class="bar-value">14,216</span></div>
+    <div class="bar-row"><span class="bar-label">HistGB（最优）</span><span class="bar-track"><span class="bar-fill" style="width:51.4%"></span></span><span class="bar-value">14,106</span></div>
+    <div class="notice">
+      <strong>验收达标：</strong>R² = 0.710 ≥ 0.65；相对区县均值基线 RMSE 下降 <strong>25.8%</strong> ≥ 15%。评估同时报告 MSE、RMSE、MAE、R²（log 尺度与元/㎡尺度）。
+    </div>
+  </section>
+
+  <section id="extra">
+    <h2>05 消融、敏感性与全样本</h2>
+    <h3>朝向特征消融（Ridge，固定超参）</h3>
+    <table>
+      <thead><tr><th>实验</th><th>特征集</th><th class="num">测试 R²</th></tr></thead>
+      <tbody>
+        <tr><td>A</td><td>不含任何朝向特征</td><td class="num">0.5953</td></tr>
+        <tr><td>B</td><td>含朝向 One-Hot + 二值特征</td><td class="num">0.5936</td></tr>
+        <tr><td>C</td><td>B + 朝向×楼层交叉特征</td><td class="num">0.5937</td></tr>
+      </tbody>
+    </table>
+    <p class="lead">朝向未带来预测增益（ΔR² = −0.0017），如实报告「未发现增量价值」。</p>
+    <h3>别墅 / 异常值敏感性（Ridge 测试 RMSE）</h3>
+    <table>
+      <thead><tr><th>口径</th><th class="num">RMSE（元/㎡）</th></tr></thead>
+      <tbody>
+        <tr><td>主样本（全部保留 + 标记）</td><td class="num">16,698</td></tr>
+        <tr><td>剔除别墅与异常值</td><td class="num">12,862</td></tr>
+      </tbody>
+    </table>
+    <h3>全样本模型（满足大纲 ≥2,000 条）</h3>
+    <p class="lead">使用全部 <code>model_keep=1</code> 的 3,297 条（34 城、含 city/source/district 固定效应）训练：HistGB 测试 RMSE 12,069 元/㎡、R² 0.695；Ridge RMSE 13,943 元/㎡、R² 0.592。广州房天下 1,251 条仍是主分析与朝向溢价表的唯一口径。</p>
+  </section>
+
+  <section id="summary">
+    <h2>06 结论、局限与分工</h2>
+    <ul>
+      <li>完成三站采集与全链路工程；清洗留痕、缺失显式化、异常只标记；朝向衍生 One-Hot + 二值 + 频次编码。</li>
+      <li>主模型 HistGB 达标（R² 0.710、较基线降 25.8%）；控制混杂后「朝向未发现显著溢价」，且无预测增量价值，均如实报告。</li>
+      <li>局限：房天下列表页不展示建成年份与装修，主样本房龄/装修全缺，无法作为控制变量；链家/贝壳仅首页样本；多重比较未做 FDR 校正。</li>
+      <li>分工：姜金武负责三站采集与人工验证；程胜涛提供 Web 设计框架；蒙品华（队长）设计项目框架并负责答辩技术讲解。</li>
+      <li>AI 使用声明：AI 作为「比脚本更聪明的脚本」辅助生成/整理代码、撰写草稿并检查一致性；所有结论与数字来自真实运行产物，由队员复核，未生成虚构数据或截图。</li>
+    </ul>
+    <div class="notice">
+      仓库：<a href="https://github.com/kwacheery/house-price-orientation-analysis-2026">github.com/kwacheery/house-price-orientation-analysis-2026</a> ·
+      Pages：<a href="https://kwacheery.github.io/house-price-orientation-analysis-2026/">kwacheery.github.io/house-price-orientation-analysis-2026</a>
+    </div>
+  </section>
+
+  <footer>
+    数据：房天下 / 链家 / 贝壳公开房源 · 仅课程学习用途 · 本页为纯 HTML + CSS 保底展示，与现场系统使用同一份真实数据
+  </footer>
+
+</div>
+</body>
+</html>

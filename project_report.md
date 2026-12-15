@@ -1,13 +1,27 @@
 # 城市房价预测与朝向溢价分析——课程项目报告
 
 > 《数据预处理》课程项目 · 房价市场方向 · 3 人组
-> 队员：姜金武（采集）、程胜涛（Web 设计）、蒙品华（队长，设计项目框架与技术讲解）
+> 队员：蒙品华（队长，房天下广州采集、项目框架设计与技术讲解）、姜金武（链家多城市首页采集、限速与日志）、程胜涛（贝壳多城市首页采集、Web 设计框架）
+
+---
+
+## 目录
+
+- 摘要 ………………………………………………………… 1
+- 1 引言 ……………………………………………………… 1
+- 2 数据采集与合规 ………………………………………… 2
+- 3 数据预处理与特征工程（核心） …………………… 3
+- 4 模型构建与评估 ………………………………………… 5
+- 5 可视化展示 ……………………………………………… 9
+- 6 总结与展望 ……………………………………………… 12
+- 参考文献 …………………………………………………… 13
+- 附录 ………………………………………………………… 13
 
 ---
 
 ## 摘要
 
-本项目以广州二手房为研究对象，使用房天下广州深度翻页数据与链家/贝壳多城市首页数据，完成"采集 → 清洗 → 特征工程 → 房价预测 → 朝向溢价分析 → Web 可视化"全链路。原始采集 3326 条，清洗后 3302 条（建模可用 3297 条）；主分析样本为广州房天下 1251 条，按区县分层划分为训练 1000 / 测试 251。建模采用三个基线（全局均值、区县均值、面积单变量）与 Ridge、RandomForest、HistGradientBoosting 三个候选模型，最优 HistGB 测试集 RMSE 为 14106 元/㎡、R² 为 0.710，相对区县均值基线 RMSE 下降 25.8%。朝向溢价分析以"北"为参照，在控制面积、楼层、户型与区县固定效应后，朝南溢价 +4.1%（95% CI [−5.4%, +14.4%]，p=0.413），未发现显著溢价；原始朝向分布的 Kruskal-Wallis 检验显著（p=2.5×10⁻⁷），说明未调整的组间差异主要来自混杂变量。消融实验显示朝向特征未带来预测精度增益，报告如实记录。项目交付本地 FastAPI 动态版与 GitHub Pages 静态版双形态前端，50 项测试全部通过。
+本项目以广州二手房为研究对象，使用房天下广州深度翻页数据与链家/贝壳多城市首页数据，完成"采集 → 清洗 → 特征工程 → 房价预测 → 朝向溢价分析 → Web 可视化"全链路。原始采集 3326 条，清洗后 3302 条（建模可用 3297 条）；主分析样本为广州房天下 1251 条，按区县分层划分为训练 1000 / 测试 251。建模采用三个基线（全局均值、区县均值、面积单变量）与 Ridge、RandomForest、HistGradientBoosting 三个候选模型，最优 HistGB 测试集 RMSE 为 14106 元/㎡、R² 为 0.710，相对区县均值基线 RMSE 下降 25.8%。朝向溢价分析以"北"为参照，在控制面积、楼层、户型与区县固定效应后，朝南溢价 +4.1%（95% CI [−5.4%, +14.4%]，p=0.413），未发现显著溢价；原始朝向分布的 Kruskal-Wallis 检验显著（p=2.5×10⁻⁷），说明未调整的组间差异主要来自混杂变量。消融实验显示朝向特征未带来预测精度增益，报告如实记录。项目交付本地 FastAPI 动态版与 GitHub Pages 静态版双形态前端，55 项测试全部通过。
 
 **关键词**：二手房；房价预测；朝向溢价；数据预处理；特征工程；HistGradientBoosting
 
@@ -30,7 +44,7 @@
 
 ### 1.3 边界与纪律
 
-观察性数据，不做因果断言；零结果如实报告；不采集个人隐私；不绕过登录、验证码与付费墙；数据仅用于课程学习。
+观察性数据，不做因果断言；零结果如实报告；不采集个人隐私；不绕过登录、验证码与付费墙；数据仅用于课程学习[1]。
 
 ---
 
@@ -40,12 +54,12 @@
 
 | 站点 | 采集范围 | 条数 | 负责人 |
 |---|---|---:|---|
-| 房天下广州 `fang` | 11 区 × 2 页，60 条/页 | 1274 | 姜金武 |
-| 链家 `lianjia` | 34 城首页，31 条/城 | 1032 | 姜金武 |
-| 贝壳 `beike` | 34 城首页，31 条/城 | 1020 | 姜金武 |
+| 房天下广州 `fang` | 11 区 × 2 页，60 条/页 | 1274 | 蒙品华 |
+| 链家 `lianjia` | 36 城首页，31 条/城 | 1032 | 姜金武 |
+| 贝壳 `beike` | 36 城首页，31 条/城 | 1020 | 程胜涛 |
 | 合计 | 3 站 | **3326** | — |
 
-采集覆盖三个不同站点，满足大纲"每人至少负责一个不同网站/城市"的分工要求。采集由姜金武完成并**人工验证**：AI 定位为"比脚本更聪明的脚本"，仅辅助生成和整理采集代码，由人判断何时启动、核验结果与处置阻断，**不构成全自动批量绕过**。
+采集覆盖三个不同站点，满足大纲"每人至少负责一个不同网站/城市"的分工要求。AI 定位为"比脚本更聪明的脚本"，仅辅助生成和整理采集代码，由人判断何时启动、核验结果与处置阻断，**不构成全自动批量绕过**。
 
 ### 2.2 策略与合规说明
 
@@ -54,6 +68,17 @@
 - 原始数据按 `data/raw/{source}/{city}/{date}.jsonl` 只追加落盘，按 URL 去重；日志与统计可追溯。
 - **合规限制（如实披露）**：链家、贝壳的 robots 对列表页有 `Disallow: /` 限制。本项目经组内确认，仅采集其**城市首页约 31 条**，低频、非商用、不采集个人隐私、不再分发原始数据；该部分数据仅用于跨城市稳健性检验，不进入广州主结论。报告不宣称"完全遵守 robots"，而是说明该限制与替代方案。
 - 不采集房东/经纪人姓名、电话、微信、门牌号等个人身份信息。
+
+### 2.3 字段清单与口径
+
+| 类别 | 主要字段 | 说明 |
+|---|---|---|
+| 来源与位置 | `city`、`source`、`url`、`district`、`community` | 采集时写入；广州链家区县由小区/板块映射补全并标记来源 |
+| 房源属性 | `layout`、`area`、`orientation_raw`、`floor_raw`、`build_year`、`decoration`、`elevator` | 缺失统一设"未知"，不采个人隐私 |
+| 价格 | `total_price`、`unit_price`、`unit_price_raw` | 单价统一重算，保留挂牌原值供核对 |
+| 时间与标识 | `title`、`crawl_time` | 用于文本探索、去重辅助与采集留痕 |
+
+完整原始/清洗字段对照见 `docs/data_dictionary.md`，特征口径见 `docs/feature_dictionary.md`。
 
 ---
 
@@ -83,6 +108,13 @@
 - 异常值：按区县 IQR（样本 <50 回退全市）标记 152 条（4.60%），同时保留全市 3σ 对照；面积越界 5 条、总价越界 3 条。**只标记不删除**，建模阶段做"剔除 vs 保留"敏感性对比。
 - 单价：`unit_price = total_price × 10000 / area`，原始挂牌价保留 `unit_price_raw`；偏差 >5% 的 43 条均为别墅/大平层（面积与花园/实用面积口径混用），标记 `unit_price_suspect=1`。
 - 别墅/独栋标记 143 条，主样本保留，供敏感性对比。
+![图 1 缺失值处理前后对比](reports/figures/missing_before_after.png)
+
+**图 1** 核心字段缺失率清洗前 → 后（来源：`reports/figures/missing_before_after.png`）
+
+![图 2 异常值箱线图](reports/figures/outlier_boxplot.png)
+
+**图 2** 单价异常值箱线图：处理前后对比（来源：`reports/figures/outlier_boxplot.png`）
 
 ### 3.3 特征工程
 
@@ -92,7 +124,7 @@
 - 朝向衍生：is_south、is_south_north、orientation_count、orientation_missing、orientation_score（主观辅助）、south_ratio。
 - 类别编码：district/orientation_main/building_type 用 One-Hot；floor_level/decoration 用有序编码；plate/community 用频次编码（不做 Target Encoding，避免泄漏）。电梯因全缺不入模。
 - **防泄漏**：中位数、One-Hot 类别集合、频次表只在训练集 fit；测试集仅 transform，未见类别按 0 处理。训练集零方差列（bathrooms、age、age_missing、decoration_code）自动剔除，最终入模特征 40 个。
-- **标准化**：线性/Ridge 模型在 Pipeline 内用 **Z-Score**（StandardScaler）标准化，使不同量纲特征对正则化惩罚公平；树模型不依赖标准化，保持原始尺度以保留可解释的分裂阈值。所有 fit 只在训练集进行。
+- **标准化**：线性/Ridge 模型在 Pipeline 内用 **Z-Score**（StandardScaler[2]）标准化，使不同量纲特征对正则化惩罚公平；树模型不依赖标准化，保持原始尺度以保留可解释的分裂阈值。所有 fit 只在训练集进行。
 
 ---
 
@@ -116,10 +148,13 @@
 **表 2** 模型测试集性能对比
 
 最优模型 R²=0.710 ≥ 0.65；相对区县均值基线 RMSE 下降 25.8% ≥ 15%，两项验收达标。评估指标同时在 log 尺度与元/㎡尺度报告（含 MSE、RMSE、MAE、R²）。
+![图 3 真实值 vs 预测值](reports/figures/true_vs_predicted.png)
+
+**图 3** 测试集真实值 vs 预测值散点图（来源：`reports/figures/true_vs_predicted.png`）
 
 ### 4.3 朝向溢价分析
 
-设定：`log(unit_price) = β0 + 朝向 dummy + log(area) + floor_ratio + rooms + 区县固定效应 + ε`，参照组"北"，HC3 稳健标准误，样本 1251 条，R²≈0.684。
+设定：`log(unit_price) = β0 + 朝向 dummy + log(area) + floor_ratio + rooms + 区县固定效应 + ε`，参照组"北"，HC3 稳健标准误[3]，样本 1251 条，R²≈0.684。
 
 | 朝向 | n | 溢价 | 95% CI | p |
 |---|---:|---:|---:|---:|
@@ -129,6 +164,9 @@
 | 东 | 46 | +19.7% | [+0.2%, +43.1%] | 0.048 |
 
 **表 3** 主要朝向溢价估计（详见 `reports/orientation_premium.csv`）
+![图 4 朝向溢价森林图](reports/figures/orientation_premium.png)
+
+**图 4** 主要朝向溢价点估计与 95% 置信区间（来源：`reports/figures/orientation_premium.png`）
 
 - **Q1 结论**：控制混杂后朝南未发现显著溢价；1000 次 bootstrap 结论一致。原始分布 Kruskal-Wallis 显著（p=2.5×10⁻⁷），说明未调整差异来自混杂变量。
 - **Q2 结论**：11 区中仅荔湾区朝南溢价显著为负（−32.7%，p=0.011），其余不显著；存在多重比较，仅作探索性解读。
@@ -141,32 +179,72 @@
 
 ### 4.5 全样本模型（数据量达标）
 
-为验证组内建模数据量，另用全部 `model_keep=1` 的 **3297 条**记录（覆盖三站、34 城，含 city/source/district 固定效应，编码只在训练集 fit）训练模型：HistGB 测试 RMSE 12069 元/㎡、R² 0.695；Ridge RMSE 13943 元/㎡、R² 0.592。结果满足大纲"组内最终建模数据至少 2000 条"要求。广州房天下 1251 条仍是**主分析与朝向溢价表的唯一口径**，全样本模型只作数据量达标与稳健性检验。
+为验证组内建模数据量，另用全部 `model_keep=1` 的 **3297 条**记录（覆盖三站、36 城，含 city/source/district 固定效应，编码只在训练集 fit）训练模型：HistGB 测试 RMSE 12069 元/㎡、R² 0.695；Ridge RMSE 13943 元/㎡、R² 0.592。结果满足大纲"组内最终建模数据至少 2000 条"要求。广州房天下 1251 条仍是**主分析与朝向溢价表的唯一口径**，全样本模型只作数据量达标与稳健性检验。
 
 ### 4.6 特征选择与分析特征
 
 用 permutation importance 与 Pearson 相关性矩阵（`reports/feature_correlation.csv`）做初步筛选；"区域均价偏离度"以 `reports/district_price_gap.csv` 输出为**分析特征**，不入模，避免把目标变换重复喂给模型造成泄漏。房龄因房天下列表页缺失、装修同理，未进入主模型，作为数据源局限性说明。
+![图 5 特征重要性](reports/figures/feature_importance.png)
+
+**图 5** 特征重要性 Top 12（来源：`reports/figures/feature_importance.png`）
+
+![图 6 消融实验对比](reports/figures/ablation.png)
+
+**图 6** 朝向特征消融实验对比（来源：`reports/figures/ablation.png`）
+
+### 4.7 Q4 分组误差分析（哪类房源误差更大）
+
+基于测试集预测（`models/artifacts/grouped_errors.csv`）按价格段与朝向分组：高价段（84 条）RMSE 为 21987 元/㎡、MAE 16607 元/㎡，约为低价段（84 条，RMSE 5419 元/㎡）的 4 倍，且偏差 −12658 元/㎡，说明高价房源被系统性低估，是主要误差来源；中价段 RMSE 9094 元/㎡。按朝向分组，南向样本最多（181 条），RMSE 14139 元/㎡；东南（26 条）9762 元/㎡；北（14 条）5409 元/㎡；西南、东、西北、东北样本仅 4–13 条，RMSE 在 3897–22899 元/㎡ 间波动。房龄在主样本全缺，无法做"老房/新房"分组；小样本朝向的分组结果只作探索性参考，不构成"某朝向更易预测"的结论。
 
 ---
 
 ## 5 可视化展示
 
-本地版（FastAPI，答辩主用）与 Pages 静态版共用 `web/frontend/`，五个区块：数据概况、预处理前后对比、朝向分析、模型结果、交互预测，共 13 张 ECharts 图：站点来源环图、区县样本量、清洗步骤、完整率前后对比、朝向样本量、朝向溢价森林图、分区县溢价、朝向箱线图、模型对比、特征重要性、消融实验、敏感性对比、**真实值 vs 预测值散点图**。预测表单在本地调用 `/api/predict`，静态版用导出的 Ridge 系数在浏览器计算；两套数字实测一致（天河 120㎡ 南 中楼层均为 44474 元/㎡）。视觉采用浅色拟物（neumorphism）风格，导航胶囊与按钮带磁吸吸附动画，区块滚动吸附。截图须取自实际运行系统，与现场一致。
+本地版（FastAPI，答辩主用）与 Pages 静态版共用 `web/frontend/`，共 **6 个区块**：数据概况、预处理前后对比、朝向分析、模型结果、**字段分析**、交互预测，合计 **17 张 ECharts 图**[4]：站点来源环图、区县样本量、清洗步骤、完整率前后对比、朝向样本量、朝向溢价森林图、分区县溢价、朝向箱线图、模型对比、特征重要性、消融实验、敏感性对比、真实值 vs 预测值散点图，以及字段完整率前后、字段数值相关性、字段类型构成、类别字段取值 Top5。预测表单在本地调用 `/api/predict`，静态版用导出的 Ridge 系数在浏览器计算；本地版实测（天河区 90㎡、南、中楼层、3 室 2 厅）返回 39823 元/㎡，静态版按同一输入口径在浏览器计算，以现场系统输出为准。视觉采用浅色拟物（neumorphism）风格，导航胶囊与按钮带磁吸吸附动画，区块滚动吸附。另提供 `fallback.html` 纯 HTML + CSS 保底版，在 JS / ECharts / 网络异常时展示同一份真实数据。截图取自实际运行系统，与现场一致。
+
+![图 7 本地动态版：数据概况](reports/figures/web_local_overview.png)
+
+**图 7 本地动态版：数据概况**（来源：`reports/figures/web_local_overview.png`）
+
+![图 8 本地动态版：预处理前后对比](reports/figures/web_local_preprocessing.png)
+
+**图 8 本地动态版：预处理前后对比**（来源：`reports/figures/web_local_preprocessing.png`）
+
+![图 9 本地动态版：朝向分析](reports/figures/web_local_orientation.png)
+
+**图 9 本地动态版：朝向分析**（来源：`reports/figures/web_local_orientation.png`）
+
+![图 10 本地动态版：模型结果](reports/figures/web_local_model.png)
+
+**图 10 本地动态版：模型结果**（来源：`reports/figures/web_local_model.png`）
+
+![图 11 本地动态版：字段分析](reports/figures/web_local_fields.png)
+
+**图 11 本地动态版：字段分析**（来源：`reports/figures/web_local_fields.png`）
+
+![图 12 本地动态版：交互预测](reports/figures/web_local_predict.png)
+
+**图 12 本地动态版：交互预测**（来源：`reports/figures/web_local_predict.png`）
+
+![图 13 Pages 静态版：数据概况](reports/figures/web_pages_static_overview.png)
+
+**图 13 Pages 静态版：数据概况**（来源：`reports/figures/web_pages_static_overview.png`）
+**图表清单**：图 1 缺失值处理前后对比；图 2 异常值箱线图；图 3 真实值 vs 预测值散点图；图 4 朝向溢价森林图；图 5 特征重要性 Top12；图 6 消融实验对比；图 7–图 12 本地动态版六个区块；图 13 Pages 静态版数据概况。
 
 ---
 
 ## 6 总结与展望
 
-完成三站采集与全链路工程；清洗留痕、缺失显式化、异常只标记；朝向衍生 One-Hot + 二值 + 频次编码；主模型达标；如实报告"朝向未发现显著溢价"与"无预测增量"。局限：房天下列表页不展示建成年份与装修，主样本房龄/装修全缺，无法作为控制变量；链家/贝壳仅首页样本；多重比较未做 FDR 校正。后续可补详情页采集房龄、加小区固定效应、做 LightGBM 对比。
+完成三站采集与全链路工程；清洗留痕、缺失显式化、异常只标记；朝向衍生 One-Hot + 二值 + 频次编码；主模型达标；如实报告"朝向未发现显著溢价"与"无预测增量"。局限：房天下列表页不展示建成年份与装修，主样本房龄/装修全缺，无法作为控制变量；链家/贝壳仅首页样本；多重比较未做 FDR 校正。后续可补详情页采集房龄、加小区固定效应。
 
 ---
 
 ## 参考文献
 
-[1] 中国人民大学《数据预处理》课程项目考核大纲.
-[2] sklearn 文档：Pipeline、StandardScaler、HistGradientBoosting、permutation_importance.
-[3] statsmodels 文档：OLS 与 HC3 稳健标准误.
-[4] Apache ECharts 5 文档.
+[1] 中国人民大学. 《数据预处理》课程项目考核大纲[Z]. 2026.
+[2] Scikit-learn Developers. scikit-learn 1.9 Documentation[EB/OL]. https://scikit-learn.org/stable/.
+[3] Seabold S, Perktold J. Statsmodels: Econometric and Statistical Modeling with Python[C]//Proceedings of the 9th Python in Science Conference. 2010: 92-98.
+[4] Apache Software Foundation. Apache ECharts 5 Documentation[EB/OL]. https://echarts.apache.org/zh/index.html.
 
 ---
 
@@ -176,15 +254,15 @@
 
 | 成员 | 负责内容 | 代码路径 |
 |---|---|---|
-| 姜金武 | 三站采集（人工验证）、限速/日志/落盘、合规核验 | `crawler/` |
-| 程胜涛 | Web 设计框架 | `web/frontend/` |
-| 蒙品华（队长） | 设计项目框架，答辩技术讲解 | `pipeline/`、`models/`、`reports/` |
+| 蒙品华（队长） | 房天下广州采集与人工验证、项目框架设计、答辩技术讲解 | `crawler/fang.py`、`pipeline/`、`models/` |
+| 姜金武 | 链家多城市首页采集、限速/日志/落盘、合规核验 | `crawler/base.py`、`crawler/ershoufang.py` |
+| 程胜涛 | 贝壳多城市首页采集、Web 设计框架与前端实现 | `crawler/beike.py`、`web/frontend/` |
 
 补充交付物：`data/db/schema.sql`（数据库建表脚本）、`config/settings.example.yaml`（采集配置模板）、`reports/full_sample_metrics.json`、`reports/feature_correlation.csv`、`reports/district_price_gap.csv`。
 
 ### B. AI 使用声明
 
-AI 作为"比脚本更聪明的脚本"辅助：生成/整理采集、清洗、建模与前端代码，撰写报告草稿，检查测试与文档一致性。采集由姜金武人工启动与验证；所有结论、数字与图表均来自真实运行产物，由队员复核。未使用 AI 生成虚构数据或截图。
+AI 作为"比脚本更聪明的脚本"辅助：生成/整理采集、清洗、建模与前端代码，撰写报告草稿，检查测试与文档一致性。代码部分由 AI 辅助编写完成；三站采集分别由蒙品华（房天下）、姜金武（链家）、程胜涛（贝壳）人工启动、验证并处置阻断。所有结论、数字与图表均来自真实运行产物，由队员复核。未使用 AI 生成虚构数据或截图。
 
 ### C. 运行说明
 

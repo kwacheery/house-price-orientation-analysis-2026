@@ -6,7 +6,7 @@
 > **组队规模**：3 人
 > **文档版本**：v0.9（按考核大纲补齐高危项与小缺口后修订）
 > **更新日期**：2026-11-17
-> **状态**：W0–W7 完成并按大纲补齐：全样本建模 3297 条（达标 ≥2000）、报告草稿、建表脚本、MSE、区域均价偏离度、相关性矩阵、Web 散点图、配置模板；52 项测试通过。剩余为报告 PDF 排版与答辩彩排
+> **状态**：W0–W7 完成并按大纲补齐：全样本建模 3297 条（达标 ≥2000）、报告草稿、建表脚本、MSE、区域均价偏离度、相关性矩阵、Web 散点图、配置模板；55 项测试通过。报告 PDF 已排版定稿，剩余为答辩彩排
 
 ---
 
@@ -607,7 +607,7 @@ models/artifacts/
 - 指标增补 MSE（`mse_log` / `mse_yuan`）；`reports/feature_correlation.csv` 相关性矩阵；`reports/district_price_gap.csv` 区域均价偏离度（分析用途，不入模以避免目标泄漏）。
 - 提交材料补齐 `data/db/schema.sql`、`config/settings.example.yaml`、`reports/project_report.md`（含 AI 声明与三人贡献：姜金武采集、陈胜涛 Web 框架、蒙品华队长设计项目框架）。
 - Web 模型区块新增第 13 张图「真实值 vs 预测值」散点图；静态导出新增 `predictions.json`。
-- 全套测试 52 项通过。
+- 全套测试 55 项通过。
 
 ---
 
@@ -696,7 +696,7 @@ python scripts/export_static.py
 - **前端**：`web/frontend/` 零构建，原生 HTML/CSS/JS + 本地 ECharts（1 MB）；五个区块、12 张真实数据图表；浅色拟物（neumorphism）风格，磁吸导航/按钮 + `scroll-snap` 区块吸附；本地/Pages 自动识别。
 - **一致性**：同一房源（天河区 120㎡ 南 中楼层）本地版与静态版预测均为 44474 元/㎡；静态 JSON 中的 `NaN` 已统一转为 `null`，避免浏览器解析失败。
 - **预测映射**：`models/predict.py` 把表单输入映射为 W3 的 40 维特征；Ridge 的 StandardScaler 折算进系数供静态版使用。
-- **测试**：`tests/test_web.py` 覆盖接口、静态导出、预测向量与 NaN 回归；全套 `pytest` 50 项通过。
+- **测试**：`tests/test_web.py` 覆盖接口、静态导出、预测向量、保底版静态文件路由与 NaN 回归；全套 `pytest` 55 项通过。
 
 ---
 

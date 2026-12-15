@@ -12,6 +12,7 @@ from models.predict import build_feature_vector, effective_ridge_coefficients, l
 from scripts import export_static
 from web.backend.app import (
     PredictRequest,
+    fallback,
     fields,
     model_importance,
     model_metrics,
@@ -173,3 +174,13 @@ def test_static_export_writes_all_files(tmp_path: Path, monkeypatch):
     assert "NaN" not in raw_text and "Infinity" not in raw_text
     payload = json.loads(raw_text, parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
     assert any(item.get("p_value") is None for item in payload["premium"])
+
+
+def test_fallback_route_serves_real_static_files():
+    """已存在的静态文件（如纯 HTML 保底版）不能被兜底路由吞掉。"""
+    page = fallback("fallback.html")
+    assert Path(page.path).name == "fallback.html"
+    index = fallback("index.html")
+    assert Path(index.path).name == "index.html"
+    unknown = fallback("not-exists.html")
+    assert Path(unknown.path).name == "index.html"

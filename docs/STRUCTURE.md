@@ -75,6 +75,7 @@
 │   │   └── app.py                # W6 FastAPI 接口 + 静态托管
 │   └── frontend/
 │       ├── index.html            # 零构建单页：六个区块
+│       ├── fallback.html         # 纯 HTML + CSS 保底版（无 JS / 无网络，意外时展示）
 │       ├── assets/
 │       │   ├── style.css         # 浅色拟物（neumorphism）样式
 │       │   └── echarts.min.js    # 本地 ECharts（离线可用）
@@ -83,6 +84,8 @@
 │       │   └── app.js            # 17 张图表、字段表格、磁吸交互、双形态预测
 │       └── data/                 # W7 静态导出 JSON（8 个，入库）
 ├── scripts/                      # 可执行脚本
+│   ├── setup_env.py              # 成果展示环境：零依赖校验 + 标准库静态服务（--serve）
+│   ├── setup_env.ps1             # Windows 一键入口：找到 Python 后调用 setup_env.py
 │   ├── check_env.py              # W0 环境自检
 │   ├── pilot_w1.py               # W1 采集与字段完整率报告
 │   ├── make_samples.py           # 从 raw 生成脱敏样本
@@ -159,6 +162,7 @@
 |---|---|---|
 | `backend/app.py` | FastAPI 七个接口（含 `/api/fields`）+ 静态文件托管 + 空数据兜底 | 已完成 |
 | `frontend/index.html` | 六个区块单页（概况/预处理/朝向/模型/字段/预测） | 已完成 |
+| `frontend/fallback.html` | 纯 HTML + CSS 成果保底版：6 节真实数据表格与 CSS 条形图，无 JS / 无网络 / 无第三方库 | 已完成 |
 | `frontend/assets/style.css` | 浅色拟物风格、字段表格、磁吸与区块吸附动画样式 | 已完成 |
 | `frontend/assets/echarts.min.js` | 本地 ECharts 5.6，离线可用 | 已完成 |
 | `frontend/js/config.js` | 本地/Pages 模式判断与统一数据加载 | 已完成 |
@@ -169,6 +173,8 @@
 
 | 脚本 | 作用 | 状态 |
 |---|---|---|
+| `setup_env.py` | 成果展示最低保障：零第三方依赖校验前端资源与 8 个 JSON，`--serve` 用标准库启动静态服务 | 已完成 |
+| `setup_env.ps1` | Windows PowerShell 入口：按 `py -3.14/3.12/3.11 → python` 找解释器后调用 `setup_env.py` | 已完成 |
 | `check_env.py` | Python/依赖/SQLite/Playwright 自检 | 已完成 |
 | `pilot_w1.py` | W1 采集、字段完整率统计与报告 | 已完成 |
 | `make_samples.py` | 从 raw 抽样生成脱敏 CSV | 已完成 |
@@ -183,7 +189,7 @@
 | 目录 | 用途 | 提交策略 |
 |---|---|---|
 | `docs/` | 计划书、结构说明、W3 特征字典、原始/清洗字段字典 | 提交 |
-| `tests/` | 解析、清洗、特征、建模与 Web 单测（54 项通过） | 提交 |
+| `tests/` | 解析、清洗、特征、建模与 Web 单测（55 项通过） | 提交 |
 | `reports/` | 报告、汇总 JSON/CSV、图表 | 提交最新版本 |
 | `data/samples/` | 每站 60 条脱敏样本 | 提交 |
 | `web/` | 本地动态版 + Pages 静态版 | 提交源码与静态数据 |
@@ -317,6 +323,11 @@ reports/{metrics.json,premium.json,modeling_report.md,orientation_premium.csv,..
 > Windows PowerShell。若 `python` 指向系统别名，优先使用 `.venv\Scripts\python.exe`。
 
 ```powershell
+# 答辩成果展示：校验静态前端（零依赖），校验通过后启动静态服务
+python scripts\setup_env.py
+python scripts\setup_env.py --serve       # http://127.0.0.1:8000/index.html
+# 意外时打开 fallback.html（纯 HTML + CSS，无 JS）
+
 # 环境自检
 .\.venv\Scripts\python.exe scripts\check_env.py
 

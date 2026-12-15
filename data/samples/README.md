@@ -8,6 +8,7 @@
 | `fang_sample.csv` | 房天下广州 | 60 | 按 11 区县分层 |
 | `lianjia_sample.csv` | 链家多城市首页 | 60 | 按城市分层 |
 | `beike_sample.csv` | 贝壳多城市首页 | 60 | 按城市分层 |
+| `clean_sample.csv` | W2 清洗后 `clean.csv` | 60 | 取前 60 条，保留 48 列与 `is_outlier` / `model_keep` 等标记 |
 
 生成命令：
 

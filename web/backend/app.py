@@ -329,5 +329,12 @@ def index() -> FileResponse:
 
 @app.get("/{full_path:path}")
 def fallback(full_path: str) -> FileResponse:
-    """未知路径回退到首页，避免前端资源 404 白屏。"""
+    """已存在的静态文件直接返回（如保底版 fallback.html）；未知路径回退首页。"""
+    candidate = (FRONTEND_DIR / full_path).resolve()
+    try:
+        candidate.relative_to(FRONTEND_DIR.resolve())
+    except ValueError:
+        candidate = FRONTEND_DIR / "index.html"
+    if candidate.is_file():
+        return FileResponse(candidate)
     return FileResponse(FRONTEND_DIR / "index.html")
