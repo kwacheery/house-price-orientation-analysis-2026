@@ -81,7 +81,7 @@
 │       │   └── echarts.min.js    # 本地 ECharts（离线可用）
 │       ├── js/
 │       │   ├── config.js         # 本地/Pages 模式判断与统一加载
-│       │   └── app.js            # 17 张图表、字段表格、磁吸交互、双形态预测
+│       │   └── app.js            # 22 张图表、字段表格、磁吸交互、悬停处理注解、双形态预测
 │       └── data/                 # W7 静态导出 JSON（8 个，入库）
 ├── scripts/                      # 可执行脚本
 │   ├── setup_env.py              # 成果展示环境：零依赖校验 + 标准库静态服务（--serve）
@@ -163,10 +163,10 @@
 | `backend/app.py` | FastAPI 七个接口（含 `/api/fields`）+ 静态文件托管 + 空数据兜底 | 已完成 |
 | `frontend/index.html` | 六个区块单页（概况/预处理/朝向/模型/字段/预测） | 已完成 |
 | `frontend/fallback.html` | 纯 HTML + CSS 成果保底版：6 节真实数据表格与 CSS 条形图，无 JS / 无网络 / 无第三方库 | 已完成 |
-| `frontend/assets/style.css` | 浅色拟物风格、字段表格、磁吸与区块吸附动画样式 | 已完成 |
+| `frontend/assets/style.css` | 浅色拟物风格、字段表格、磁吸与区块吸附动画、悬停处理注解样式 | 已完成 |
 | `frontend/assets/echarts.min.js` | 本地 ECharts 5.6，离线可用 | 已完成 |
 | `frontend/js/config.js` | 本地/Pages 模式判断与统一数据加载 | 已完成 |
-| `frontend/js/app.js` | 17 张图表、字段筛选表格、磁吸交互、双形态预测 | 已完成 |
+| `frontend/js/app.js` | 22 张图表、字段筛选表格、磁吸交互、悬停处理注解、双形态预测 | 已完成 |
 | `frontend/data/*.json` | 八个静态数据文件（约 55 KB，含 `fields.json`） | 已生成 |
 
 ### 3.5 `scripts/` 入口脚本
@@ -385,7 +385,7 @@ python scripts\setup_env.py --serve       # http://127.0.0.1:8000/index.html
 - [x] 主样本口径：广州房天下 1251 条；别墅与异常值保留、只做标记。
 - [x] `models/{common,train,evaluate,premium,full_sample,predict}.py`、`tests/test_models.py`：基线、主模型、消融、敏感性、朝向溢价、全样本 3297 条建模。
 - [x] 最优 HistGB 测试 R²=0.710、RMSE 14106 元/㎡；朝向溢价控制混杂后不显著（如实报告）。
-- [x] `web/backend/app.py`、`web/frontend/`、`scripts/{export_static,run_web,run_pipeline}.py`、`tests/test_web.py`：本地/Pages 双形态 Web，17 张真实图表、浅色拟物与磁吸交互。
+- [x] `web/backend/app.py`、`web/frontend/`、`scripts/{export_static,run_web,run_pipeline}.py`、`tests/test_web.py`：本地/Pages 双形态 Web，22 张真实图表、浅色拟物与磁吸交互。
 - [x] 字段分析区块：`models/field_analysis.py` + `/api/fields` + `fields.json`，48 列字段字典（可筛选/搜索）与真实完整率/样本探索统计；本地与 Pages 数字一致。
 - [x] `docs/data_dictionary.md`：原始字段与清洗字段对照。
 - [x] 大纲补齐：MSE、区域均价偏离度、相关性矩阵、建表脚本、配置模板、报告草稿与三人分工/AI 声明。

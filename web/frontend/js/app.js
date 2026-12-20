@@ -121,6 +121,82 @@
         { name: '清洗后', type: 'bar', data: fields.map(function (f) { return data.after[f]; }), itemStyle: { color: COLORS.accent, borderRadius: [4, 4, 0, 0] }, barWidth: '28%' }
       ]
     });
+
+    var sourceLabels = { fang: '房天下', lianjia: '链家', beike: '贝壳' };
+    var sources = data.sources || {};
+    draw('chartPrepSources', {
+      tooltip: { trigger: 'item', formatter: '{b}: {c} 条 ({d}%)' },
+      legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 10 } },
+      color: [COLORS.accent, COLORS.blue, COLORS.coral, COLORS.sand],
+      series: [{
+        type: 'pie', radius: ['42%', '68%'], center: ['50%', '44%'],
+        itemStyle: { borderColor: '#e9eef3', borderWidth: 3, borderRadius: 6 },
+        label: { formatter: '{b}\n{c}', fontSize: 10, color: COLORS.text },
+        data: Object.keys(sources).map(function (key) { return { name: sourceLabels[key] || key, value: sources[key] }; })
+      }]
+    });
+
+    var districtLabels = { site: '站点原生', community_map: '小区映射', plate_map: '板块映射', missing: '仍缺失' };
+    var ds = data.district_sources || {};
+    draw('chartPrepDistrict', {
+      tooltip: { trigger: 'item', formatter: '{b}: {c} 条 ({d}%)' },
+      legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 10 } },
+      color: [COLORS.accent, COLORS.blue, COLORS.sand, COLORS.muted],
+      series: [{
+        type: 'pie', radius: ['42%', '68%'], center: ['50%', '44%'],
+        itemStyle: { borderColor: '#e9eef3', borderWidth: 3, borderRadius: 6 },
+        label: { formatter: '{b}\n{c}', fontSize: 10, color: COLORS.text },
+        data: Object.keys(ds).map(function (key) { return { name: districtLabels[key] || key, value: ds[key] }; })
+      }]
+    });
+
+    var reasonLabels = { unit_price_iqr: '单价 IQR', area_range: '面积越界', total_price_range: '总价越界' };
+    var reasons = (data.outliers || {}).reasons || {};
+    draw('chartPrepOutlierReason', {
+      tooltip: { trigger: 'item', formatter: '{b}: {c} 条 ({d}%)' },
+      legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 10 } },
+      color: [COLORS.coral, COLORS.sand, COLORS.blue],
+      series: [{
+        type: 'pie', radius: ['42%', '68%'], center: ['50%', '44%'],
+        itemStyle: { borderColor: '#e9eef3', borderWidth: 3, borderRadius: 6 },
+        label: { formatter: '{b}\n{c}', fontSize: 10, color: COLORS.text },
+        data: Object.keys(reasons).map(function (key) { return { name: reasonLabels[key] || key, value: reasons[key] }; })
+      }]
+    });
+
+    var markData = [
+      { name: '异常值', value: (data.outliers || {}).rows || 0 },
+      { name: '别墅/独栋', value: data.villas || 0 },
+      { name: '单价偏差>5%', value: data.unit_price_suspect || 0 },
+      { name: '跨平台重复', value: data.cross_source_dup || 0 }
+    ].sort(function (a, b) { return a.value - b.value; });
+    draw('chartPrepFlags', {
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      grid: { left: 88, right: 40, top: 12, bottom: 24 },
+      xAxis: Object.assign({ type: 'value' }, axisStyle()),
+      yAxis: Object.assign({ type: 'category', data: markData.map(function (d) { return d.name; }) }, axisStyle(), { splitLine: { show: false } }),
+      series: [{
+        type: 'bar', barWidth: '55%', data: markData.map(function (d) { return d.value; }),
+        itemStyle: { color: COLORS.coral, borderRadius: [0, 6, 6, 0] },
+        label: { show: true, position: 'right', fontSize: 10, color: COLORS.text }
+      }]
+    });
+
+    var rawDist = data.orientation_dist || {};
+    var mainDist = data.orientation_main_dist || {};
+    var orientationOrder = ['南', '南北', '东南', '东', '东北', '北', '西北', '西', '西南', '东西', '未知'];
+    var orientationCats = orientationOrder.filter(function (c) { return rawDist[c] !== undefined || mainDist[c] !== undefined; });
+    draw('chartPrepOrientation', {
+      tooltip: { trigger: 'axis' },
+      legend: { top: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 10 } },
+      grid: { left: 40, right: 16, top: 34, bottom: 42 },
+      xAxis: Object.assign({ type: 'category', data: orientationCats, axisLabel: { rotate: 30, fontSize: 9, color: COLORS.muted } }, axisStyle(), { splitLine: { show: false } }),
+      yAxis: Object.assign({ type: 'value' }, axisStyle()),
+      series: [
+        { name: '原始朝向', type: 'bar', barWidth: '32%', data: orientationCats.map(function (c) { return rawDist[c] || 0; }), itemStyle: { color: COLORS.sand, borderRadius: [4, 4, 0, 0] } },
+        { name: '主朝向', type: 'bar', barWidth: '32%', data: orientationCats.map(function (c) { return mainDist[c] || 0; }), itemStyle: { color: COLORS.accent, borderRadius: [4, 4, 0, 0] } }
+      ]
+    });
   }
 
   /* ---------- 03 朝向 ---------- */
@@ -593,6 +669,35 @@
     }, { passive: true });
   }
 
+  function bindAnnotations() {
+    var pop = document.getElementById('annoPop');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'annoPop';
+      document.body.appendChild(pop);
+    }
+    function hide() { pop.style.display = 'none'; }
+    $$('.anno').forEach(function (badge) {
+      var body = badge.querySelector('.anno-body');
+      if (!body) return;
+      badge.addEventListener('mouseenter', function () {
+        pop.innerHTML = body.innerHTML;
+        pop.style.display = 'block';
+        var rect = badge.getBoundingClientRect();
+        var left = rect.left + rect.width / 2 - pop.offsetWidth / 2;
+        left = Math.max(8, Math.min(left, window.innerWidth - pop.offsetWidth - 8));
+        var top = rect.bottom + 8;
+        if (top + pop.offsetHeight > window.innerHeight - 8) {
+          top = rect.top - pop.offsetHeight - 8;
+        }
+        pop.style.left = left + 'px';
+        pop.style.top = Math.max(8, top) + 'px';
+      });
+      badge.addEventListener('mouseleave', hide);
+    });
+    window.addEventListener('scroll', hide, true);
+  }
+
   function bindReveal() {
     var stage = $('#stage');
     if (!('IntersectionObserver' in window)) {
@@ -614,6 +719,7 @@
     bindNavigation();
     bindReveal();
     bindPredict();
+    bindAnnotations();
 
     try { modelConfig = await CFG.load('static_model'); fillSelects(); }
     catch (error) { $('#predictTag').textContent = '模型不可用'; }

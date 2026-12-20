@@ -20,8 +20,16 @@
     var url = name === 'static_model'
       ? './data/static_model.json'
       : (isPages ? './data/' + name + '.json' : '/api/' + endpoints[name]);
-    var response = await fetch(url, { cache: 'no-cache' });
-    if (!response.ok) throw new Error(name + ' 加载失败：' + response.status);
+    var response;
+    try {
+      response = await fetch(url, { cache: 'no-cache' });
+    } catch (err) {
+      if (location.protocol === 'file:') {
+        throw new Error('直接双击打开时浏览器会拦截本地数据加载（CORS），请用 python scripts/setup_env.py --serve 通过 http 访问页面');
+      }
+      throw err;
+    }
+    if (!response.ok) throw new Error(name + ' 加载失败（HTTP ' + response.status + '）：请用 python scripts/setup_env.py --serve 打开，勿直接双击 HTML');
     var data = await response.json();
     if (data && data.available === false) throw new Error(data.reason || name + ' 暂无数据');
     return data;

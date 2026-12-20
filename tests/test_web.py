@@ -41,6 +41,15 @@ def test_preprocessing_endpoint():
     assert len(data["summary"]) >= 10
     assert "orientation" in data["missing"]
     assert data["outliers"]["rows"] == 152
+    # 预处理可视化所需的结构化数据（来源、区县补全、异常原因、朝向标准化、标记计数）
+    assert data["sources"] == {"fang": 1251, "lianjia": 1032, "beike": 1019}
+    assert data["district_sources"]["site"] == 2275
+    assert data["outliers"]["reasons"]["unit_price_iqr"] == 145
+    assert data["orientation_dist"]["南北"] == 1071
+    assert data["orientation_main_dist"]["南"] == 2536
+    assert data["villas"] == 143
+    assert data["unit_price_suspect"] == 43
+    assert data["cross_source_dup"] == 5
 
 
 def test_fields_endpoint_returns_dictionary_and_real_stats():
@@ -184,3 +193,17 @@ def test_fallback_route_serves_real_static_files():
     assert Path(index.path).name == "index.html"
     unknown = fallback("not-exists.html")
     assert Path(unknown.path).name == "index.html"
+
+def test_frontend_has_hover_annotations():
+    """前端注解应为悬停「注」标气泡，且覆盖全部六个区块，页面不含“小抄”字样。"""
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "web" / "frontend" / "index.html").read_text(encoding="utf-8")
+    js = (root / "web" / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
+    css = (root / "web" / "frontend" / "assets" / "style.css").read_text(encoding="utf-8")
+
+    assert 'class="anno"' in html
+    assert html.count("anno-body") >= 30
+    assert html.count("anno-section") >= 6
+    assert "小抄" not in html
+    assert "bindAnnotations" in js and "annoPop" in js
+    assert "#annoPop" in css

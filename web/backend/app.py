@@ -159,6 +159,9 @@ def preprocessing() -> dict[str, Any]:
             "cross_source_dup": prep.get("cross_source_dup", 0),
             "villas": prep.get("villas", 0),
             "district_sources": prep.get("district_sources", {}),
+            "sources": prep.get("sources", {}),
+            "orientation_dist": prep.get("orientation_dist", {}),
+            "orientation_main_dist": prep.get("orientation_main_dist", {}),
             "generated_at": prep.get("generated_at", ""),
         }
     )

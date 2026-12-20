@@ -207,6 +207,7 @@ body {
 /* ---------- 面板与图表 ---------- */
 .chart-grid { display: grid; gap: 18px; margin-bottom: 18px; }
 .chart-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chart-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .chart-grid.one { grid-template-columns: 1fr; }
 
 .panel {
@@ -230,6 +231,44 @@ body {
   box-shadow: var(--shadow-inset);
 }
 .chart { width: 100%; height: 250px; }
+
+/* ---------- 处理注解（悬停「注」标气泡） ---------- */
+.anno {
+  position: relative;
+  display: inline-block;
+  margin-left: 8px;
+  vertical-align: middle;
+  cursor: help;
+}
+.anno-dot {
+  display: inline-block;
+  width: 17px; height: 17px; line-height: 17px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 11px; font-weight: 700; color: #fff;
+  background: var(--accent);
+  box-shadow: 0 1px 3px rgba(45, 59, 69, .28);
+}
+.anno.anno-section .anno-dot { background: var(--coral); }
+.anno-body { display: none; }
+
+#annoPop {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  box-sizing: border-box;
+  max-width: 340px;
+  padding: 10px 13px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #5f6c63;
+  text-align: left;
+  background: #fbf7ec;
+  border-left: 3px solid #d8b27a;
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(45, 59, 69, .22);
+}
+#annoPop b { color: var(--accent); font-weight: 700; }
 
 .source-note { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
 
@@ -437,7 +476,7 @@ body {
 
 @media (max-width: 1080px) {
   .stat-row { grid-template-columns: repeat(3, 1fr); }
-  .chart-grid.two, .predict-layout { grid-template-columns: 1fr; }
+  .chart-grid.two, .chart-grid.three, .predict-layout { grid-template-columns: 1fr; }
   .kpi-row { grid-template-columns: repeat(2, 1fr); }
   .brand { min-width: auto; }
   .brand-text small { display: none; }

@@ -37,6 +37,7 @@
           <div class="eyebrow">01 / DATA OVERVIEW</div>
           <h1>从 3326 条原始房源开始</h1>
           <p>三站采集、清洗去重、特征工程，最终得到广州房天下主样本用于建模与溢价分析。</p>
+          <span class="anno anno-section"><span class="anno-dot">注</span><span class="anno-body"><b>处理思路：</b>原始 3326 条 → 清洗 3302 条 → 建模可用 3297 条 → 主样本（广州·房天下）1251 条（训练 1000 / 测试 251）。所有数字均由 pipeline 真实产物生成，不是手填。</span></span>
         </div>
 
         <div class="stat-row" id="statRow">
@@ -46,15 +47,18 @@
           <div class="stat-card accent"><span class="stat-label">主样本</span><strong class="stat-value" data-stat="main_sample">—</strong><span class="stat-unit">条</span></div>
           <div class="stat-card"><span class="stat-label">训练 / 测试</span><strong class="stat-value" data-stat="split">—</strong><span class="stat-unit">条</span></div>
         </div>
+        <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>五个数字：</b>原始采集=三站快照去重后；清洗输出=clean.csv 行数；建模可用=model_keep=1；主样本=广州+房天下+model_keep；训练/测试=按区县分层、随机种子 42、测试占 20%。</span></span>
 
         <div class="chart-grid two">
           <div class="panel">
             <div class="panel-head"><h3>站点来源分布</h3><span class="panel-tag">原始层</span></div>
             <div class="chart" id="chartSources"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>原始层三站采集量对比；主分析只取广州·房天下，链家/贝壳仅用于跨城市稳健性检验。</span></span>
           </div>
           <div class="panel">
             <div class="panel-head"><h3>广州各区县样本量</h3><span class="panel-tag">主样本</span></div>
             <div class="chart" id="chartDistricts"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>主样本按广州 11 区计数，天河/越秀/海珠等核心区样本较多，外围区（从化/增城）较少，分区结论需注意样本量。</span></span>
           </div>
         </div>
         <p class="source-note" id="overviewNote">数据来源：房天下广州、链家/贝壳多城市首页；仅课程学习用途。</p>
@@ -66,16 +70,50 @@
           <div class="eyebrow">02 / PREPROCESSING</div>
           <h1>清洗不是删数据，而是让缺失可见</h1>
           <p>类型转换、去重、朝向标准化、单价重算与异常标记逐步留痕；类别缺失统一设为“未知”。</p>
+          <span class="anno anno-section"><span class="anno-dot">注</span><span class="anno-body"><b>处理思路：</b>clean.py 一条 13 步流水线：类型转换→去重→朝向标准化→单价重算→区县补全→缺失置“未知”→别墅/异常标记。原则：<b>不删数据、只加标记</b>，缺失绝不 fillna(0)。</span></span>
         </div>
 
         <div class="chart-grid two">
           <div class="panel">
             <div class="panel-head"><h3>清洗各步骤行数</h3><span class="panel-tag">w2-v1</span></div>
             <div class="chart" id="chartSteps"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>横轴为 13 个处理步骤、纵轴为每步输出行数；只有 dedup_business 删了 24 行，其余步骤都是“改标记”而非删样本（3326→3302）。</span></span>
           </div>
           <div class="panel">
             <div class="panel-head"><h3>核心字段完整率：清洗前 → 后</h3><span class="panel-tag">%</span></div>
             <div class="chart" id="chartCompleteness"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>6 个核心字段完整率“清洗前(W1原始)→清洗后(clean)”；朝向/区县经补全提升，建成年份/装修/电梯大量缺失靠“未知”兜底。</span></span>
+          </div>
+        </div>
+
+        <div class="chart-grid three">
+          <div class="panel">
+            <div class="panel-head"><h3>站点来源分布</h3><span class="panel-tag">清洗后</span></div>
+            <div class="chart" id="chartPrepSources"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>清洗后三站构成（房天下 1251 / 链家 1032 / 贝壳 1019），说明主样本与跨城样本的来源比例。</span></span>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>区县补全来源</h3><span class="panel-tag">来源结构</span></div>
+            <div class="chart" id="chartPrepDistrict"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>区县字段来源：站点原生 2275、小区映射 6、板块映射 24、仍缺失 997；映射只补广州链家样本，不臆造。</span></span>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>异常值命中原因</h3><span class="panel-tag">仅标记</span></div>
+            <div class="chart" id="chartPrepOutlierReason"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>异常值命中原因：单价 IQR 145、面积越界 5、总价越界 3；<b>只标记 is_outlier=1、不删除</b>，建模阶段做敏感性对比。</span></span>
+          </div>
+        </div>
+
+        <div class="chart-grid two">
+          <div class="panel">
+            <div class="panel-head"><h3>清洗标记类样本数量</h3><span class="panel-tag">保留不删</span></div>
+            <div class="chart" id="chartPrepFlags"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>四类标记计数——异常值 152、别墅/独栋 143、单价偏差&gt;5% 43、跨平台重复 5；全部保留样本，交建模权衡。</span></span>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>朝向标准化：原始 → 主朝向</h3><span class="panel-tag">条数</span></div>
+            <div class="chart" id="chartPrepOrientation"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>原始朝向 11 类→主朝向 8 类：南北计入“南”、东西计入“东”，样本向“南”集中，为后续溢价以“北”为参照做铺垫。</span></span>
           </div>
         </div>
 
@@ -85,6 +123,7 @@
           <div><span>别墅标记</span><strong id="prepVillas">—</strong></div>
           <div><span>跨平台重复</span><strong id="prepCross">—</strong></div>
         </div>
+        <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>四个关键数字速览；均来自 clean 层真实统计，不是估算。</span></span>
       </section>
 
       <!-- 03 朝向分析 -->
@@ -93,16 +132,19 @@
           <div class="eyebrow">03 / ORIENTATION PREMIUM</div>
           <h1>朝南到底值多少钱？</h1>
           <p>控制面积、楼层、户型与区县后估计各朝向溢价；点估计与 95% 置信区间同时呈现，跨 0 即报告“未发现显著差异”。</p>
+          <span class="anno anno-section"><span class="anno-dot">注</span><span class="anno-body"><b>处理思路：</b>回归 log(单价) ~ 朝向 + log面积 + 楼层比 + 室数 + 区县固定效应，参照组“北”；HC3 稳健标准误，Bootstrap 1000 次给稳健 CI。规则：<b>CI 跨 0 即报“不显著”</b>，不做因果断言。</span></span>
         </div>
 
         <div class="chart-grid two">
           <div class="panel">
             <div class="panel-head"><h3>各朝向样本量</h3><span class="panel-tag">主样本</span></div>
             <div class="chart" id="chartOrientationCount"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>主样本各主朝向样本量，“南”占绝大多数；样本过少的朝向（西/西北）区间会更宽。</span></span>
           </div>
           <div class="panel">
             <div class="panel-head"><h3>朝向溢价（参照：北）</h3><span class="panel-tag">HC3 · 95% CI</span></div>
             <div class="chart" id="chartPremium"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>柱=溢价点估计 exp(β)-1，横线=95% CI；南向 +4.1%，CI 约 [-5.4%, +14.4%] 跨 0 → 不显著，这就是“朝南溢价不显著”的核心证据。</span></span>
           </div>
         </div>
 
@@ -110,10 +152,12 @@
           <div class="panel">
             <div class="panel-head"><h3>分区县朝南溢价</h3><span class="panel-tag">探索性</span></div>
             <div class="chart" id="chartDistrictPremium"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>分区县单独估计朝南溢价，属探索性；区县样本量差异大，仅看方向、不作强结论。</span></span>
           </div>
           <div class="panel">
             <div class="panel-head"><h3>各朝向单价分布</h3><span class="panel-tag">元/㎡</span></div>
             <div class="chart" id="chartOrientationBox"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>各朝向单价分位数（箱线）；看整体分布差异，比只看均值更稳健。</span></span>
           </div>
         </div>
 
@@ -121,6 +165,7 @@
           <span class="notice-icon">i</span>
           <div><strong id="noticeTitle">结论载入中…</strong><p id="noticeBody"></p></div>
         </div>
+        <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>说明：</b>Kruskal-Wallis p≈2.5e-7 说明原始单价分布确有差异；但控制面积/楼层/户型/区县后南向不显著——差异主要来自混杂因素。</span></span>
       </section>
 
       <!-- 04 模型结果 -->
@@ -129,6 +174,7 @@
           <div class="eyebrow">04 / MODEL RESULTS</div>
           <h1>预测性能与朝向的增量价值</h1>
           <p>三个基线、三个候选模型，5 折交叉验证只在训练集调参；指标反变换到元/㎡尺度报告。</p>
+          <span class="anno anno-section"><span class="anno-dot">注</span><span class="anno-body"><b>处理思路：</b>3 个基线 + 3 个候选模型；5 折交叉验证只在训练集调参，测试集只评估；目标 log(单价)，指标反变换回元/㎡ 报告，避免误读。</span></span>
         </div>
 
         <div class="kpi-row" id="kpiRow">
@@ -137,15 +183,18 @@
           <div class="kpi-card"><span>测试 R²</span><strong id="kpiR2">—</strong></div>
           <div class="kpi-card"><span>较区县均值降幅</span><strong id="kpiDrop">—</strong></div>
         </div>
+        <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>四个指标：</b>最优 HistGB，测试 RMSE≈14106 元/㎡、R²≈0.710、较“区县均值基线”RMSE 降约 25.8%。</span></span>
 
         <div class="chart-grid two">
           <div class="panel">
             <div class="panel-head"><h3>模型对比</h3><span class="panel-tag">测试集</span></div>
             <div class="chart" id="chartModels"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>6 个模型测试集对比；直方图梯度提升(HistGB)最优，随机森林接近，Ridge 可解释但精度略低，三个基线明显更差。</span></span>
           </div>
           <div class="panel">
             <div class="panel-head"><h3>特征重要性 Top 12</h3><span class="panel-tag">permutation</span></div>
             <div class="chart" id="chartImportance"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>permutation 重要性 Top12；面积、区县主导预测，朝向类特征重要性靠后，与“溢价不显著”一致。</span></span>
           </div>
         </div>
 
@@ -153,10 +202,12 @@
           <div class="panel">
             <div class="panel-head"><h3>朝向消融实验</h3><span class="panel-tag">ΔR²</span></div>
             <div class="chart" id="chartAblation"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>A 无朝向 / B 含朝向 / C 加朝向交叉；ΔR² 接近 0（B 甚至略低于 A），说明朝向带来增量信息很有限。</span></span>
           </div>
           <div class="panel">
             <div class="panel-head"><h3>剔除敏感性</h3><span class="panel-tag">Ridge RMSE</span></div>
             <div class="chart" id="chartSensitivity"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>剔除别墅/异常值后 RMSE 明显下降（全保留≈16698→都剔除≈12862），说明长尾样本对误差影响大；主结论用全保留，此处作敏感性。</span></span>
           </div>
         </div>
 
@@ -164,6 +215,7 @@
           <div class="panel">
             <div class="panel-head"><h3>真实值 vs 预测值</h3><span class="panel-tag">测试集 · 元/㎡</span></div>
             <div class="chart" id="chartTruePred"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>测试集真实值 vs 预测值散点，越贴近对角线越准；两端离散度大的是高价/别墅样本。</span></span>
           </div>
         </div>
       </section>
@@ -174,6 +226,7 @@
           <div class="eyebrow">05 / FIELD ANALYSIS</div>
           <h1>每个字段从哪里来，缺失在哪里</h1>
           <p>48 个清洗字段的类型、来源、口径与入模状态一目了然；完整率来自全量清洗报告，取值分布与相关性基于脱敏样本，只作探索性展示。</p>
+          <span class="anno anno-section"><span class="anno-dot">注</span><span class="anno-body"><b>处理思路：</b>48 个清洗字段的“原始字段→清洗字段、口径、完整率、是否入模、缺失处理”全字典；完整率来自全量报告，分布/相关仅基于每站 60 条脱敏样本作探索。</span></span>
         </div>
 
         <div class="inset-strip" id="fieldStrip">
@@ -182,15 +235,18 @@
           <div><span>参与建模</span><strong id="fieldModel">—</strong></div>
           <div><span>脱敏样本</span><strong id="fieldSamples">—</strong></div>
         </div>
+        <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>四个数字：</b>48 个清洗字段、若干个派生字段、最终 40 个入模、脱敏样本 180 条（每站 60）。</span></span>
 
         <div class="chart-grid two">
           <div class="panel">
             <div class="panel-head"><h3>字段完整率：清洗前 → 后</h3><span class="panel-tag">缺失 Top 12</span></div>
             <div class="chart" id="chartFieldMissing"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>缺失最多的 12 个字段“清洗前→后”完整率；类别字段补“未知”后不再缺失，但数值缺失只加标记、不填充。</span></span>
           </div>
           <div class="panel">
             <div class="panel-head"><h3>数值字段与单价相关性</h3><span class="panel-tag">脱敏样本 · Pearson</span></div>
             <div class="chart" id="chartFieldCorr"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>数值字段与单价的 Pearson 相关（脱敏样本、探索性）；面积/总价相关强，仅作理解、不作因果。</span></span>
           </div>
         </div>
 
@@ -198,10 +254,12 @@
           <div class="panel">
             <div class="panel-head"><h3>字段类型构成</h3><span class="panel-tag">48 字段</span></div>
             <div class="chart" id="chartFieldTypes"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>48 字段按类型（数值/类别/布尔/时间）构成，直观看到特征以数值与类别为主。</span></span>
           </div>
           <div class="panel">
             <div class="panel-head"><h3>类别字段样本取值 Top 5</h3><span class="panel-tag">每站 60 条</span></div>
             <div class="chart" id="chartFieldCategories"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>关键类别字段的 Top5 取值（脱敏样本），确认类别分布与“未知”占比。</span></span>
           </div>
         </div>
 
@@ -219,6 +277,7 @@
               </table>
             </div>
             <p class="form-hint" id="fieldNote">缺失率来自全量报告；样本取值与相关性仅用于探索，不作为建模结论。</p>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>说明：</b>表格逐行说明字段怎么来、口径、缺失怎么处理、是否入模；答辩可任指一行讲清处理逻辑。</span></span>
           </div>
         </div>
       </section>
@@ -229,6 +288,7 @@
           <div class="eyebrow">06 / PRICE PREDICTOR</div>
           <h1>试一套房源</h1>
           <p>输入区县、面积、朝向与楼层，即时估算单价。本地版调用 FastAPI，静态版用导出的 Ridge 系数在浏览器计算。</p>
+          <span class="anno anno-section"><span class="anno-dot">注</span><span class="anno-body"><b>处理思路：</b>交互预测用可解释的 Ridge；本地版走 FastAPI，静态版把标准化吸收进系数在浏览器点乘；输出 exp(log预测) 还原元/㎡。</span></span>
         </div>
 
         <div class="predict-layout">
@@ -270,6 +330,7 @@
               <span>估算单价</span><span class="btn-arrow">→</span>
             </button>
             <p class="form-hint" id="formHint">模型为线性可解释版本，预测值仅供演示参考。</p>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>字段映射：</b>面积→area/log_area，朝向→is_south 等标志，楼层→floor_ratio，区县→One-Hot，缺失→对应 missing 标志；未填项按默认值补齐。</span></span>
           </form>
 
           <div class="panel result-panel">
@@ -280,6 +341,7 @@
               <div class="result-caption" id="resultCaption">等待输入</div>
               <div class="result-chip" id="resultChip">Ridge · log 目标反变换</div>
             </div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>计算方式：</b>模型在 log 尺度输出预测值，界面用 exp 反变换回元/㎡；仅供演示，非投资建议。</span></span>
           </div>
         </div>
       </section>
