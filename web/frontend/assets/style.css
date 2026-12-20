@@ -232,7 +232,7 @@ body {
 }
 .chart { width: 100%; height: 250px; }
 
-/* ---------- 处理注解（悬停「注」标气泡） ---------- */
+/* ---------- 处理注解（纯 CSS 悬停「注」标气泡） ---------- */
 .anno {
   position: relative;
   display: inline-block;
@@ -250,25 +250,29 @@ body {
   box-shadow: 0 1px 3px rgba(45, 59, 69, .28);
 }
 .anno.anno-section .anno-dot { background: var(--coral); }
-.anno-body { display: none; }
 
-#annoPop {
+.anno-body {
   display: none;
   position: fixed;
-  z-index: 9999;
+  right: 22px;
+  bottom: 22px;
+  z-index: 10000;
   box-sizing: border-box;
-  max-width: 340px;
-  padding: 10px 13px;
-  font-size: 12px;
-  line-height: 1.7;
-  color: #5f6c63;
+  width: 340px;
+  max-width: calc(100vw - 44px);
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: #4a5a54;
   text-align: left;
-  background: #fbf7ec;
-  border-left: 3px solid #d8b27a;
-  border-radius: 8px;
-  box-shadow: 0 12px 30px rgba(45, 59, 69, .22);
+  background: #fffdf7;
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(45, 59, 69, .25);
 }
-#annoPop b { color: var(--accent); font-weight: 700; }
+.anno.anno-section .anno-body { border-left-color: var(--coral); }
+.anno-body b { color: var(--accent); font-weight: 700; }
+.anno:hover .anno-body { display: block; }
 
 .source-note { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
 

@@ -669,34 +669,6 @@
     }, { passive: true });
   }
 
-  function bindAnnotations() {
-    var pop = document.getElementById('annoPop');
-    if (!pop) {
-      pop = document.createElement('div');
-      pop.id = 'annoPop';
-      document.body.appendChild(pop);
-    }
-    function hide() { pop.style.display = 'none'; }
-    $$('.anno').forEach(function (badge) {
-      var body = badge.querySelector('.anno-body');
-      if (!body) return;
-      badge.addEventListener('mouseenter', function () {
-        pop.innerHTML = body.innerHTML;
-        pop.style.display = 'block';
-        var rect = badge.getBoundingClientRect();
-        var left = rect.left + rect.width / 2 - pop.offsetWidth / 2;
-        left = Math.max(8, Math.min(left, window.innerWidth - pop.offsetWidth - 8));
-        var top = rect.bottom + 8;
-        if (top + pop.offsetHeight > window.innerHeight - 8) {
-          top = rect.top - pop.offsetHeight - 8;
-        }
-        pop.style.left = left + 'px';
-        pop.style.top = Math.max(8, top) + 'px';
-      });
-      badge.addEventListener('mouseleave', hide);
-    });
-    window.addEventListener('scroll', hide, true);
-  }
 
   function bindReveal() {
     var stage = $('#stage');
@@ -719,7 +691,7 @@
     bindNavigation();
     bindReveal();
     bindPredict();
-    bindAnnotations();
+
 
     try { modelConfig = await CFG.load('static_model'); fillSelects(); }
     catch (error) { $('#predictTag').textContent = '模型不可用'; }

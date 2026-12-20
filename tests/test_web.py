@@ -195,7 +195,7 @@ def test_fallback_route_serves_real_static_files():
     assert Path(unknown.path).name == "index.html"
 
 def test_frontend_has_hover_annotations():
-    """前端注解应为悬停「注」标气泡，且覆盖全部六个区块，页面不含“小抄”字样。"""
+    """前端注解为纯 CSS 悬停「注」标，覆盖六个区块，且不含不当措辞。"""
     root = Path(__file__).resolve().parents[1]
     html = (root / "web" / "frontend" / "index.html").read_text(encoding="utf-8")
     js = (root / "web" / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
@@ -204,6 +204,6 @@ def test_frontend_has_hover_annotations():
     assert 'class="anno"' in html
     assert html.count("anno-body") >= 30
     assert html.count("anno-section") >= 6
-    assert "小抄" not in html
-    assert "bindAnnotations" in js and "annoPop" in js
-    assert "#annoPop" in css
+    assert "答辩" not in html and "小抄" not in html
+    assert ".anno:hover .anno-body" in css
+    assert "bindAnnotations" not in js
