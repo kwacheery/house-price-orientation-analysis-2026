@@ -24,8 +24,8 @@
 | W2 清洗 | 完成 | 3326 → 3302 条；`model_keep=1` 3297 条；`clean_version=w2-v1` |
 | W3 特征工程 | 完成 | `w3-v1`；广州房天下主样本 1251 条，训练 1000 / 测试 251，入模特征 40 个；33 项测试全通过 |
 | W4/W5 建模与溢价 | 完成 | 最优 HistGB 测试 R²=0.710、RMSE 14106 元/㎡，较区县均值基线降 25.8%；朝南溢价 +4.1% 但不显著 |
-| W6/W7 Web 可视化 | 完成 | 本地 FastAPI + Pages 静态版双形态，22 张真实图表 + 48 字段字典表格、浅色拟物与磁吸交互；静态 JSON 与 API 数字一致 |
-| 大纲对照补齐 | 完成 | 全样本 3297 条建模（≥2000 达标）、报告草稿、建表脚本、MSE、区域均价偏离度、相关性矩阵、Web 散点图、配置模板；56 项测试全通过 |
+| W6/W7 Web 可视化 | 完成 | 本地 FastAPI + Pages 静态版双形态，23 张真实图表（含单价清洗前后对比）+ 48 字段字典表格、浅色拟物与磁吸交互；静态 JSON 与 API 数字一致 |
+| 大纲对照补齐 | 完成 | 全样本 3297 条建模（≥2000 达标）、报告草稿、建表脚本、MSE、区域均价偏离度、相关性矩阵、Web 散点图、单价清洗对比图、配置模板；57 项测试全通过 |
 
 W2 已确认的口径：
 
@@ -64,7 +64,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 ### 3.2 常用命令
 
 ```powershell
-# 成果展示环境（零第三方依赖）：校验前端与 8 个 JSON；--serve 启动标准库静态服务
+# 成果展示环境（零第三方依赖）：校验前端与 9 个 JSON；--serve 启动标准库静态服务
 python scripts\setup_env.py
 python scripts\setup_env.py --serve       # http://127.0.0.1:8000/index.html
 # 意外时打开 web/frontend/fallback.html（纯 HTML + CSS，无 JS / 无网络）
@@ -166,7 +166,7 @@ data/samples/{source}_sample.csv             # 脱敏样本，入库
 
 要求：
 
-- 当前基线：`pytest` 56 项全部通过（解析 11 + 清洗 14 + 特征 8 + 建模 9 + Web 14）。
+- 当前基线：`pytest` 57 项全部通过（解析 11 + 清洗 14 + 特征 8 + 建模 9 + Web 16）。
 - 新增解析规则 → 补 `tests/test_parse.py`。
 - 新增清洗/特征逻辑 → 补 `tests/test_clean.py` 或 `tests/test_features.py`。
 - 特征工程必须包含防泄漏检查：目标编码/统计量只能从训练集拟合。
@@ -193,7 +193,7 @@ data/samples/{source}_sample.csv             # 脱敏样本，入库
 | 新增特征 | `docs/feature_dictionary.md`（W3 已建，新特征需同步补充） |
 | 建模/溢价结果变化 | `reports/modeling_report.md`、`reports/metrics.json`、`docs/PLAN.md` 8.x |
 | 新增原始/清洗字段 | `docs/data_dictionary.md`、`docs/STRUCTURE.md` |
-| 新增 Web 区块/接口 | `README.md`、`docs/STRUCTURE.md`、`tests/test_web.py`、静态导出 `fields.json` |
+| 新增 Web 区块/接口/图表 | `README.md`、`docs/STRUCTURE.md`、`docs/PLAN.md`、`tests/test_web.py`、`scripts/setup_env.py`（静态 JSON 清单）、对应静态导出 JSON |
 | 新增依赖 | `requirements.txt`、`README.md` |
 
 ## 9. Windows 注意事项

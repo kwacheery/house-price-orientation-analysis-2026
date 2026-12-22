@@ -199,6 +199,62 @@
     });
   }
 
+  /* ---------- 02b 单价清洗前后对比 ---------- */
+  function renderPriceComparison(data) {
+    var points = data.points || [];
+    var labels = ['房天下', '链家', '贝壳'];
+    var normal = [];
+    var suspects = [];
+    var lo = Infinity;
+    var hi = -Infinity;
+    points.forEach(function (p) {
+      lo = Math.min(lo, p[0], p[1]);
+      hi = Math.max(hi, p[0], p[1]);
+      var point = [p[0], p[1], p[2], p[3]];
+      (p[4] ? suspects : normal).push(point);
+    });
+    // 别墅/大平层的偏差可达数倍，线性轴会把正常样本挤在角落；用对数轴（与 log(unit_price) 口径一致）。
+    if (!isFinite(lo)) { lo = 1000; hi = 200000; }
+    lo = Math.max(1, lo * 0.8);
+    hi = hi * 1.15;
+
+    function priceTick(v) {
+      if (v >= 100000) return Math.round(v / 10000) + '万';
+      if (v >= 10000) return (v / 10000).toFixed(1) + '万';
+      return Math.round(v).toLocaleString('zh-CN');
+    }
+
+    draw('chartUnitPriceCompare', {
+      tooltip: {
+        trigger: 'item',
+        formatter: function (param) {
+          if (param.seriesName === 'y=x 参考线') return '展示单价 = 重算单价';
+          var v = param.value;
+          var flag = Math.abs(v[2]) > 0.05 ? '<br/><b style="color:#e28770">偏差 &gt;5%，标记保留</b>' : '';
+          return labels[v[3]] + '<br/>展示单价：' + fmt(v[0]) + ' 元/㎡<br/>重算单价：' + fmt(v[1]) +
+            ' 元/㎡<br/>相对偏差：' + (v[2] * 100).toFixed(1) + '%' + flag;
+        }
+      },
+      legend: { top: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 10 } },
+      grid: { left: 62, right: 22, top: 34, bottom: 40 },
+      xAxis: Object.assign({}, axisStyle(), {
+        type: 'log', logBase: 10, name: '展示单价（元/㎡ · 对数轴）',
+        nameLocation: 'middle', nameGap: 26, nameTextStyle: { fontSize: 10, color: COLORS.muted },
+        axisLabel: { formatter: priceTick, fontSize: 10, color: COLORS.muted }
+      }),
+      yAxis: Object.assign({}, axisStyle(), {
+        type: 'log', logBase: 10, name: '重算单价（元/㎡ · 对数轴）',
+        nameTextStyle: { fontSize: 10, color: COLORS.muted },
+        axisLabel: { formatter: priceTick, fontSize: 10, color: COLORS.muted }
+      }),
+      series: [
+        { name: '正常样本（≤5%）', type: 'scatter', symbolSize: 5, itemStyle: { color: COLORS.accentSoft, opacity: 0.8 }, data: normal },
+        { name: '偏差 >5%（标记保留）', type: 'scatter', symbolSize: 11, itemStyle: { color: COLORS.coral, opacity: 0.92, borderColor: '#fff', borderWidth: 1 }, data: suspects },
+        { name: 'y=x 参考线', type: 'line', showSymbol: false, silent: true, lineStyle: { color: COLORS.muted, type: 'dashed', width: 1 }, data: [[lo, lo], [hi, hi]] }
+      ]
+    });
+  }
+
   /* ---------- 03 朝向 ---------- */
   function renderOrientation(data) {
     var dist = data.distribution || [];
@@ -699,6 +755,7 @@
     var tasks = [
       ['overview', renderOverview],
       ['preprocessing', renderPreprocessing],
+      ['price_comparison', renderPriceComparison],
       ['fields', renderFields],
       ['orientation', renderOrientation],
       ['metrics', renderModel],
@@ -708,7 +765,7 @@
     await Promise.all(tasks.map(async function (task) {
       try { task[1](await CFG.load(task[0])); }
       catch (error) {
-        var target = { overview: '#chartSources', preprocessing: '#chartSteps', fields: '#chartFieldMissing', orientation: '#chartPremium', metrics: '#chartModels', importance: '#chartImportance', predictions: '#chartTruePred' }[task[0]];
+        var target = { overview: '#chartSources', preprocessing: '#chartSteps', price_comparison: '#chartUnitPriceCompare', fields: '#chartFieldMissing', orientation: '#chartPremium', metrics: '#chartModels', importance: '#chartImportance', predictions: '#chartTruePred' }[task[0]];
         var el = document.querySelector(target);
         if (el) el.innerHTML = '<div style="padding:28px;text-align:center;color:#8293a0;font-size:12px">' + (error.message || '暂无数据') + '</div>';
       }

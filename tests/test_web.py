@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from models.predict import build_feature_vector, effective_ridge_coefficients, load_context
+from models.price_comparison import compute_price_comparison
 from scripts import export_static
 from web.backend.app import (
     PredictRequest,
@@ -21,6 +22,7 @@ from web.backend.app import (
     overview,
     predict,
     preprocessing,
+    price_comparison,
 )
 
 
@@ -50,6 +52,22 @@ def test_preprocessing_endpoint():
     assert data["villas"] == 143
     assert data["unit_price_suspect"] == 43
     assert data["cross_source_dup"] == 5
+
+
+def test_price_comparison_endpoint():
+    """单价清洗前后对比：展示单价 vs 重算单价，43 条偏差标记全部来自房天下。"""
+    data = price_comparison()
+    assert data["available"] is True
+    assert data["total_pairs"] == 3326
+    assert data["suspect_count"] == 43
+    assert data["suspect_rate"] == pytest.approx(43 / 3326, abs=1e-4)
+    assert data["by_source"]["fang"]["suspects"] == 43
+    assert data["by_source"]["lianjia"]["suspects"] == 0
+    assert data["by_source"]["beike"]["suspects"] == 0
+    assert len(data["points"]) > 0
+    assert sum(1 for point in data["points"] if point[4]) == 43
+    assert all(len(point) == 5 for point in data["points"])
+    assert data == compute_price_comparison()
 
 
 def test_fields_endpoint_returns_dictionary_and_real_stats():
@@ -165,13 +183,18 @@ def test_static_export_writes_all_files(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(export_static, "OUTPUT_DIR", tmp_path)
     outputs = export_static.export_all()
     assert set(outputs) == {
-        "overview", "preprocessing", "fields", "orientation", "metrics", "importance",
-        "predictions", "static_model",
+        "overview", "preprocessing", "price_comparison", "fields", "orientation",
+        "metrics", "importance", "predictions", "static_model",
     }
     for name, path in outputs.items():
         assert Path(path).exists()
         payload = json.loads(Path(path).read_text(encoding="utf-8"))
         assert isinstance(payload, dict)
+
+    # 单价对比图：静态 JSON 与本地接口必须逐点一致，避免双形态数字漂移。
+    price = json.loads((tmp_path / "price_comparison.json").read_text(encoding="utf-8"))
+    assert price["suspect_count"] == price_comparison()["suspect_count"]
+    assert price["points"] == price_comparison()["points"]
 
     model = json.loads((tmp_path / "static_model.json").read_text(encoding="utf-8"))
     assert len(model["features"]) == len(model["coefficients"])

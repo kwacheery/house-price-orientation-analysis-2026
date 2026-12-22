@@ -81,8 +81,8 @@
 │       │   └── echarts.min.js    # 本地 ECharts（离线可用）
 │       ├── js/
 │       │   ├── config.js         # 本地/Pages 模式判断与统一加载
-│       │   └── app.js            # 22 张图表、字段表格、磁吸交互、悬停处理注解、双形态预测
-│       └── data/                 # W7 静态导出 JSON（8 个，入库）
+│       │   └── app.js            # 23 张图表、字段表格、磁吸交互、悬停处理注解、双形态预测
+│       └── data/                 # W7 静态导出 JSON（9 个，入库，含 price_comparison.json）
 ├── scripts/                      # 可执行脚本
 │   ├── setup_env.py              # 成果展示环境：零依赖校验 + 标准库静态服务（--serve）
 │   ├── setup_env.ps1             # Windows 一键入口：找到 Python 后调用 setup_env.py
@@ -153,6 +153,7 @@
 | `evaluate.py` | 指标汇总、分区县/价格段/朝向分组误差、permutation importance、图表 | 已完成 |
 | `premium.py` | 朝向溢价（参照组北、HC3、bootstrap）+ 分区县异质性 + 跨城市稳健性 | 已完成 |
 | `full_sample.py` | 全样本 3297 条建模（城市固定效应），满足大纲 ≥2000 条 | 已完成 |
+| `price_comparison.py` | 从脱敏 raw 快照计算展示单价 vs 重算单价的固定种子采样散点与偏差统计，供本地与静态版共用 | 已完成 |
 | `predict.py` | 表单输入映射为 40 维特征、Ridge 系数折算，供本地与静态版共用 | 已完成 |
 | `field_analysis.py` | 48 列字段字典、清洗前/后完整率、脱敏样本分布与探索性相关，供本地与静态版共用 | 已完成 |
 
@@ -160,20 +161,20 @@
 
 | 文件 | 职责 | 状态 |
 |---|---|---|
-| `backend/app.py` | FastAPI 七个接口（含 `/api/fields`）+ 静态文件托管 + 空数据兜底 | 已完成 |
+| `backend/app.py` | FastAPI 八个接口（含 `/api/fields`、`/api/price-comparison`）+ 静态文件托管 + 空数据兜底 | 已完成 |
 | `frontend/index.html` | 六个区块单页（概况/预处理/朝向/模型/字段/预测） | 已完成 |
 | `frontend/fallback.html` | 纯 HTML + CSS 成果保底版：6 节真实数据表格与 CSS 条形图，无 JS / 无网络 / 无第三方库 | 已完成 |
 | `frontend/assets/style.css` | 浅色拟物风格、字段表格、磁吸与区块吸附动画、悬停处理注解样式 | 已完成 |
 | `frontend/assets/echarts.min.js` | 本地 ECharts 5.6，离线可用 | 已完成 |
 | `frontend/js/config.js` | 本地/Pages 模式判断与统一数据加载 | 已完成 |
-| `frontend/js/app.js` | 22 张图表、字段筛选表格、磁吸交互、悬停处理注解、双形态预测 | 已完成 |
-| `frontend/data/*.json` | 八个静态数据文件（约 55 KB，含 `fields.json`） | 已生成 |
+| `frontend/js/app.js` | 23 张图表（含单价清洗前后对比）、字段筛选表格、磁吸交互、悬停处理注解、双形态预测 | 已完成 |
+| `frontend/data/*.json` | 九个静态数据文件（约 67 KB，含 `fields.json`、`price_comparison.json`） | 已生成 |
 
 ### 3.5 `scripts/` 入口脚本
 
 | 脚本 | 作用 | 状态 |
 |---|---|---|
-| `setup_env.py` | 成果展示最低保障：零第三方依赖校验前端资源与 8 个 JSON，`--serve` 用标准库启动静态服务 | 已完成 |
+| `setup_env.py` | 成果展示最低保障：零第三方依赖校验前端资源与 9 个 JSON，`--serve` 用标准库启动静态服务 | 已完成 |
 | `setup_env.ps1` | Windows PowerShell 入口：按 `py -3.14/3.12/3.11 → python` 找解释器后调用 `setup_env.py` | 已完成 |
 | `check_env.py` | Python/依赖/SQLite/Playwright 自检 | 已完成 |
 | `pilot_w1.py` | W1 采集、字段完整率统计与报告 | 已完成 |
@@ -189,7 +190,7 @@
 | 目录 | 用途 | 提交策略 |
 |---|---|---|
 | `docs/` | 计划书、结构说明、W3 特征字典、原始/清洗字段字典 | 提交 |
-| `tests/` | 解析、清洗、特征、建模与 Web 单测（55 项通过） | 提交 |
+| `tests/` | 解析、清洗、特征、建模与 Web 单测（57 项通过） | 提交 |
 | `reports/` | 报告、汇总 JSON/CSV、图表 | 提交最新版本 |
 | `data/samples/` | 每站 60 条脱敏样本 | 提交 |
 | `web/` | 本地动态版 + Pages 静态版 | 提交源码与静态数据 |
@@ -385,7 +386,8 @@ python scripts\setup_env.py --serve       # http://127.0.0.1:8000/index.html
 - [x] 主样本口径：广州房天下 1251 条；别墅与异常值保留、只做标记。
 - [x] `models/{common,train,evaluate,premium,full_sample,predict}.py`、`tests/test_models.py`：基线、主模型、消融、敏感性、朝向溢价、全样本 3297 条建模。
 - [x] 最优 HistGB 测试 R²=0.710、RMSE 14106 元/㎡；朝向溢价控制混杂后不显著（如实报告）。
-- [x] `web/backend/app.py`、`web/frontend/`、`scripts/{export_static,run_web,run_pipeline}.py`、`tests/test_web.py`：本地/Pages 双形态 Web，22 张真实图表、浅色拟物与磁吸交互。
+- [x] `web/backend/app.py`、`web/frontend/`、`scripts/{export_static,run_web,run_pipeline}.py`、`tests/test_web.py`：本地/Pages 双形态 Web，23 张真实图表、浅色拟物与磁吸交互。
+- [x] 单价清洗前后对比：`models/price_comparison.py` + `/api/price-comparison` + `price_comparison.json`，展示单价 vs 重算单价散点（43 条偏差 >5% 标红），固定种子采样，本地与静态版逐点一致。
 - [x] 字段分析区块：`models/field_analysis.py` + `/api/fields` + `fields.json`，48 列字段字典（可筛选/搜索）与真实完整率/样本探索统计；本地与 Pages 数字一致。
 - [x] `docs/data_dictionary.md`：原始字段与清洗字段对照。
 - [x] 大纲补齐：MSE、区域均价偏离度、相关性矩阵、建表脚本、配置模板、报告草稿与三人分工/AI 声明。

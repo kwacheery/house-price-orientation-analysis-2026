@@ -175,6 +175,14 @@ def fields() -> dict[str, Any]:
     return compute_field_analysis()
 
 
+@app.get("/api/price-comparison")
+def price_comparison() -> dict[str, Any]:
+    """单价清洗前后对比：展示单价 vs 重算单价的采样散点与偏差统计。"""
+    from models.price_comparison import compute_price_comparison
+
+    return compute_price_comparison()
+
+
 @app.get("/api/orientation")
 def orientation() -> dict[str, Any]:
     """朝向分布、单价分位数、溢价估计、分区县与跨城市结果。"""

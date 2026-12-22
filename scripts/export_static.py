@@ -36,6 +36,7 @@ from web.backend.app import (  # noqa: E402
     orientation,
     overview,
     preprocessing,
+    price_comparison,
 )
 
 OUTPUT_DIR = PROJECT_ROOT / "web" / "frontend" / "data"
@@ -68,6 +69,7 @@ def export_all() -> dict[str, str]:
     for name, function in (
         ("overview", overview),
         ("preprocessing", preprocessing),
+        ("price_comparison", price_comparison),
         ("fields", fields),
         ("orientation", orientation),
         ("metrics", model_metrics),

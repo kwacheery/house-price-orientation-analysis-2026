@@ -10,7 +10,7 @@
 只做三件事：
 
 1. 检查 Python >= 3.11（标准库即可）；
-2. 校验 `web/frontend/` 的页面、资源与 8 个静态 JSON 是否齐全且可解析；
+2. 校验 `web/frontend/` 的页面、资源与 9 个静态 JSON 是否齐全且可解析；
 3. 用 `--serve` 启动标准库静态服务器，浏览器直接打开展示。
 
 如果需要跑 W1–W7 全链路或本地 FastAPI 动态版，仍按 README 使用 `.venv` 与
@@ -50,6 +50,7 @@ REQUIRED_FILES = (
 EXPECTED_JSON = (
     "overview.json",
     "preprocessing.json",
+    "price_comparison.json",
     "orientation.json",
     "metrics.json",
     "importance.json",
@@ -95,7 +96,7 @@ def check_files() -> list[str]:
 
 
 def check_json() -> list[str]:
-    """校验 8 个静态 JSON 可解析且不含非法 NaN。"""
+    """校验 9 个静态 JSON 可解析且不含非法 NaN。"""
     problems: list[str] = []
     data_dir = FRONTEND_DIR / "data"
 

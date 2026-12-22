@@ -6,7 +6,7 @@
 > **组队规模**：3 人
 > **文档版本**：v0.9（按考核大纲补齐高危项与小缺口后修订）
 > **更新日期**：2026-11-17
-> **状态**：W0–W7 完成并按大纲补齐：全样本建模 3297 条（达标 ≥2000）、报告草稿、建表脚本、MSE、区域均价偏离度、相关性矩阵、Web 散点图、配置模板；55 项测试通过。报告 PDF 已排版定稿，剩余为答辩彩排
+> **状态**：W0–W7 完成并按大纲补齐：全样本建模 3297 条（达标 ≥2000）、报告草稿、建表脚本、MSE、区域均价偏离度、相关性矩阵、Web 散点图、单价清洗前后对比图、配置模板；57 项测试通过。报告 PDF 已排版定稿，剩余为答辩彩排
 
 ---
 
@@ -607,7 +607,7 @@ models/artifacts/
 - 指标增补 MSE（`mse_log` / `mse_yuan`）；`reports/feature_correlation.csv` 相关性矩阵；`reports/district_price_gap.csv` 区域均价偏离度（分析用途，不入模以避免目标泄漏）。
 - 提交材料补齐 `data/db/schema.sql`、`config/settings.example.yaml`、`reports/project_report.md`（含 AI 声明与三人贡献：姜金武采集、陈胜涛 Web 框架、蒙品华队长设计项目框架）。
 - Web 模型区块新增第 13 张图「真实值 vs 预测值」散点图；静态导出新增 `predictions.json`。
-- 全套测试 55 项通过。
+- 全套测试 57 项通过（含单价清洗对比接口与双形态逐点一致性测试）。
 
 ---
 
@@ -639,12 +639,15 @@ models/artifacts/
 python scripts/export_static.py
 ```
 
-- 读取 `data/processed/` 与 `models/artifacts/`，输出：
+- 读取 `data/processed/`、`models/artifacts/` 与脱敏 raw 快照，输出 9 个 JSON：
   - `web/frontend/data/overview.json`
   - `web/frontend/data/preprocessing.json`
+  - `web/frontend/data/price_comparison.json`（展示单价 vs 重算单价采样散点）
+  - `web/frontend/data/fields.json`
   - `web/frontend/data/orientation.json`
   - `web/frontend/data/metrics.json`
   - `web/frontend/data/importance.json`
+  - `web/frontend/data/predictions.json`
   - `web/frontend/data/static_model.json`（Ridge 系数 + 编码映射）
 - 聚合后的 JSON 体积控制在 1MB 以内，**提交到仓库**；Pages 构建不依赖原始数据和 Python 环境。
 - 静态版预测用导出的 Ridge 模型（可解释、易在 JS 复现），页面标注“静态演示模型”；完整 GBDT 预测在本地版。
@@ -666,6 +669,9 @@ python scripts/export_static.py
 |---|---|---|---|
 | GET | `/api/overview` | `data/overview.json` | 数据概况 |
 | GET | `/api/preprocessing` | `data/preprocessing.json` | 预处理前后统计 |
+| GET | `/api/price-comparison` | `data/price_comparison.json` | 单价清洗前后对比（展示 vs 重算） |
+| GET | `/api/fields` | `data/fields.json` | 48 字段字典与探索性统计 |
+| GET | `/api/model/predictions` | `data/predictions.json` | 真实值 vs 预测值散点 |
 | GET | `/api/orientation` | `data/orientation.json` | 朝向分布与溢价 |
 | GET | `/api/model/metrics` | `data/metrics.json` | 模型指标与消融 |
 | GET | `/api/model/importance` | `data/importance.json` | 特征重要性 |
@@ -692,11 +698,11 @@ python scripts/export_static.py
 ### 9.8 W6/W7 Web 实现结果（2026-11-17）
 
 - **本地版**：`web/backend/app.py` 提供 `/api/overview`、`/api/preprocessing`、`/api/orientation`、`/api/model/metrics`、`/api/model/importance`、`POST /api/predict`；`scripts/run_web.py` 启动（http://127.0.0.1:8000）。
-- **静态版**：`scripts/export_static.py` 直接调用后端接口函数导出 6 个 JSON（共约 25 KB），浏览器用导出的 Ridge 系数预测；Pages 地址 https://kwacheery.github.io/house-price-orientation-analysis-2026/。
-- **前端**：`web/frontend/` 零构建，原生 HTML/CSS/JS + 本地 ECharts（1 MB）；五个区块、12 张真实数据图表；浅色拟物（neumorphism）风格，磁吸导航/按钮 + `scroll-snap` 区块吸附；本地/Pages 自动识别。
+- **静态版**：`scripts/export_static.py` 直接调用后端接口函数导出 9 个 JSON（共约 67 KB，含单价清洗对比），浏览器用导出的 Ridge 系数预测；Pages 地址 https://kwacheery.github.io/house-price-orientation-analysis-2026/。
+- **前端**：`web/frontend/` 零构建，原生 HTML/CSS/JS + 本地 ECharts（1 MB）；六个区块、23 张真实数据图表（含单价清洗前后对比）；浅色拟物（neumorphism）风格，磁吸导航/按钮 + `scroll-snap` 区块吸附；本地/Pages 自动识别。
 - **一致性**：同一房源（天河区 120㎡ 南 中楼层）本地版与静态版预测均为 44474 元/㎡；静态 JSON 中的 `NaN` 已统一转为 `null`，避免浏览器解析失败。
 - **预测映射**：`models/predict.py` 把表单输入映射为 W3 的 40 维特征；Ridge 的 StandardScaler 折算进系数供静态版使用。
-- **测试**：`tests/test_web.py` 覆盖接口、静态导出、预测向量、保底版静态文件路由与 NaN 回归；全套 `pytest` 55 项通过。
+- **测试**：`tests/test_web.py` 覆盖接口、静态导出、预测向量、保底版静态文件路由与 NaN 回归；单价清洗对比新增接口统计与双形态逐点一致性断言；全套 `pytest` 57 项通过。
 
 ---
 
@@ -882,7 +888,7 @@ python scripts/run_web.py
 
 **缓冲**：W3 与 W7 各留 2–3 天；若某站点受阻，优先在同一城市换站点/区县，保证 3 人各有一个可用站点。
 
-> **实际进度（2026-11-17）**：W1–W5 均已完成（3326 条采集 → 3302 条清洗 → 1251 条主样本 / 40 特征 → HistGB R²=0.710、RMSE 14106 元/㎡ → 朝南溢价 +4.1% 不显著）。W6/W7 Web 双形态也已完成：本地 FastAPI 版与 GitHub Pages 静态版同时上线，12 张真实图表、浅色拟物风格、磁吸交互动画，静态 JSON 与本地 API 数字一致。剩余工作为报告整合与答辩材料。
+> **实际进度（2026-11-17）**：W1–W5 均已完成（3326 条采集 → 3302 条清洗 → 1251 条主样本 / 40 特征 → HistGB R²=0.710、RMSE 14106 元/㎡ → 朝南溢价 +4.1% 不显著）。W6/W7 Web 双形态也已完成：本地 FastAPI 版与 GitHub Pages 静态版同时上线，23 张真实图表（含单价清洗前后对比）、浅色拟物风格、磁吸交互动画，静态 JSON 与本地 API 数字一致。剩余工作为报告整合与答辩材料。
 
 ---
 

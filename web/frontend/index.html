@@ -117,6 +117,14 @@
           </div>
         </div>
 
+        <div class="chart-grid one">
+          <div class="panel">
+            <div class="panel-head"><h3>单价清洗前后对比：展示单价 vs 重算单价</h3><span class="panel-tag">偏差 &gt;5% · 43 条</span></div>
+            <div class="chart" id="chartUnitPriceCompare"></div>
+            <span class="anno"><span class="anno-dot">注</span><span class="anno-body"><b>读图要点：</b>横轴为站点展示单价、纵轴为「总价 × 10000 ÷ 面积」重算单价，虚线为 y=x；绝大多数房源落在对角线上，43 条偏离超过 5% 的样本标红（全部为房天下别墅/大平层，面积口径混用）。别墅偏差可达数倍，故两轴用<b>对数刻度</b>以便同时看清普通房源与极端值。偏差样本<b>保留原值并标记 unit_price_suspect</b>，不删除。散点为固定种子采样，正常点每站最多 160 条 + 全部偏差点。</span></span>
+          </div>
+        </div>
+
         <div class="inset-strip" id="prepStrip">
           <div><span>异常值标记</span><strong id="prepOutliers">—</strong></div>
           <div><span>单价偏差 &gt;5%</span><strong id="prepSuspect">—</strong></div>

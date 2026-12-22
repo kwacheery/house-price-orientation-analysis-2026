@@ -8,6 +8,7 @@
   var endpoints = {
     overview: 'overview',
     preprocessing: 'preprocessing',
+    price_comparison: 'price-comparison',
     fields: 'fields',
     orientation: 'orientation',
     metrics: 'model/metrics',

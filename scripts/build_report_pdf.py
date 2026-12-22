@@ -22,6 +22,7 @@ import base64
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -58,7 +59,7 @@ CSS = r"""
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
-  font-family: "SimSun", "宋体", "Songti SC", serif;
+  font-family: "SimSun", "宋体", "Songti SC", "Droid Sans Fallback", serif;
   font-size: 10.5pt;
   line-height: 1.3;
   color: #000;
@@ -68,7 +69,7 @@ body > h1:first-child {
   margin-top: 110pt;
 }
 h1 {
-  font-family: "SimHei", "黑体", "Heiti SC", sans-serif;
+  font-family: "SimHei", "黑体", "Heiti SC", "Droid Sans Fallback", sans-serif;
   font-size: 18pt;
   font-weight: bold;
   text-align: center;
@@ -76,14 +77,14 @@ h1 {
   page-break-after: avoid;
 }
 h2 {
-  font-family: "SimHei", "黑体", "Heiti SC", sans-serif;
+  font-family: "SimHei", "黑体", "Heiti SC", "Droid Sans Fallback", sans-serif;
   font-size: 16pt;
   font-weight: bold;
   margin: 18pt 0 8pt;
   page-break-after: avoid;
 }
 h3 {
-  font-family: "SimHei", "黑体", "Heiti SC", sans-serif;
+  font-family: "SimHei", "黑体", "Heiti SC", "Droid Sans Fallback", sans-serif;
   font-size: 14pt;
   font-weight: bold;
   margin: 12pt 0 6pt;
@@ -98,7 +99,7 @@ p.nojustify, li.nojustify {
   text-align: left;
 }
 p.caption {
-  font-family: "KaiTi", "楷体", "Kaiti SC", serif;
+  font-family: "KaiTi", "楷体", "Kaiti SC", "LXGW ZhenKai Slab GB", serif;
   font-size: 10pt;
   text-align: center;
   text-indent: 0;
@@ -183,7 +184,7 @@ th, td {
 }
 th {
   background: #f2f2f2;
-  font-family: "SimHei", "黑体", "Heiti SC", sans-serif;
+  font-family: "SimHei", "黑体", "Heiti SC", "Droid Sans Fallback", sans-serif;
   font-weight: normal;
   text-align: center;
 }
@@ -196,7 +197,7 @@ img {
   page-break-after: avoid;
 }
 code {
-  font-family: Consolas, "Courier New", monospace;
+  font-family: Consolas, "Courier New", "Maple Mono NL NF CN", monospace;
   font-size: 9.5pt;
   background: #f2f2f2;
   padding: 0 2pt;
@@ -213,6 +214,16 @@ pre {
 pre code { background: none; padding: 0; }
 strong { font-weight: bold; }
 hr { display: none; }
+"""
+
+# Linux 下系统没有宋体/黑体/楷体，且 fontconfig 会把它们映射到 Noto CJK，
+# 打印后 ToUnicode 会把部分汉字写成康熙部首导致文本无法检索；改用可正常提取的字体。
+LINUX_CSS = r"""
+body, p, li, td, h1, h2, h3, th {
+  font-family: "Droid Sans Fallback", sans-serif;
+}
+p.caption { font-family: "LXGW ZhenKai Slab GB", serif; }
+code, pre { font-family: "Maple Mono NL NF CN", monospace; }
 """
 
 
@@ -318,7 +329,8 @@ def render_html(md_text: str) -> str:
         "<!DOCTYPE html>\n"
         '<html lang="zh-CN"><head><meta charset="utf-8">'
         "<title>城市房价预测与朝向溢价分析——课程项目报告</title>"
-        f"<style>{CSS}</style></head><body>\n{body}\n</body></html>\n"
+        f"<style>{CSS}{'' if sys.platform == 'win32' else LINUX_CSS}</style>"
+        f"</head><body>\n{body}\n</body></html>\n"
     )
 
 
@@ -400,7 +412,7 @@ def stamp_page_numbers(raw_pdf: Path, out_pdf: Path) -> None:
     writer.add_metadata(
         {
             "/Title": "城市房价预测与朝向溢价分析——课程项目报告",
-            "/Author": "蒙品华、姜金武、程胜涛",
+            "/Author": "蒙品华",
             "/Subject": "《数据预处理》课程项目报告",
         }
     )
